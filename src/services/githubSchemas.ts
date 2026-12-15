@@ -356,9 +356,15 @@ query PullRequest($owner: String!, $name: String!, $number: Int!) {
 }
 `
 
-export const pullRequestSummarySearchQuery = `
+// Built-in views use `ISSUE` search. Custom queues use `ISSUE_ADVANCED`,
+// GitHub's newer search syntax, which understands `OR` and parentheses
+// (e.g. `(author:@me OR author:app/dependabot)`); `ISSUE` returns no results
+// for such queries.
+export type SearchType = "ISSUE" | "ISSUE_ADVANCED"
+
+export const pullRequestSummarySearchQueryFor = (type: SearchType) => `
 query PullRequests($searchQuery: String!, $first: Int!, $after: String) {
-  search(query: $searchQuery, type: ISSUE, first: $first, after: $after) {
+  search(query: $searchQuery, type: ${type}, first: $first, after: $after) {
     nodes {
       ... on PullRequest {${SUMMARY_FIELDS_FRAGMENT}
       }
@@ -382,9 +388,9 @@ const ISSUE_FIELDS_FRAGMENT = `
         labels(first: 20) { nodes { name color } }
         comments(first: 0) { totalCount }`
 
-export const issueSearchQuery = `
+export const issueSearchQueryFor = (type: SearchType) => `
 query Issues($searchQuery: String!, $first: Int!, $after: String) {
-  search(query: $searchQuery, type: ISSUE, first: $first, after: $after) {
+  search(query: $searchQuery, type: ${type}, first: $first, after: $after) {
     nodes {
       ... on Issue {${ISSUE_FIELDS_FRAGMENT}
       }

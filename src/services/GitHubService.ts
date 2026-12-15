@@ -42,14 +42,15 @@ import {
 } from "./githubNormalize.js"
 import {
 	CommentsResponseSchema,
-	issueSearchQuery,
+	issueSearchQueryFor,
 	MergeInfoResponseSchema,
 	PullRequestAdminMergeResponseSchema,
 	PullRequestCommentSchema,
 	pullRequestDetailQuery,
 	PullRequestDetailResponseSchema,
 	PullRequestFilesResponseSchema,
-	pullRequestSummarySearchQuery,
+	pullRequestSummarySearchQueryFor,
+	type SearchType,
 	RawIssueSearchNodeSchema,
 	RawPullRequestSummaryNodeSchema,
 	RepoLabelsResponseSchema,
@@ -134,8 +135,15 @@ export class GitHubService extends Context.Service<
 
 			// One search-page fetcher for items of any kind. Owns the GraphQL call,
 			// argument shaping, and decoder; the caller supplies the GraphQL query,
-			// the raw schema, and the parser.
-			const searchItemPage = <RawSchema extends Schema.Top, Item>(label: string, graphqlQuery: string, schema: RawSchema, parse: (node: RawSchema["Type"]) => Item) => {
+			// the raw schema, and the parser. Custom queues (`rawQualifier`) use
+			// `ISSUE_ADVANCED` search so `OR` and parentheses work; built-in views
+			// keep `ISSUE`.
+			const searchItemPage = <RawSchema extends Schema.Top, Item>(
+				label: string,
+				graphqlQuery: (type: SearchType) => string,
+				schema: RawSchema,
+				parse: (node: RawSchema["Type"]) => Item,
+			) => {
 				const responseSchema = SearchResponseSchema(schema)
 				return <K extends "pullRequest" | "issue">(input: ItemListInput<K>) =>
 					Effect.gen(function* () {
@@ -143,7 +151,7 @@ export class GitHubService extends Context.Service<
 							"api",
 							"graphql",
 							"-f",
-							`query=${graphqlQuery}`,
+							`query=${graphqlQuery(input.rawQualifier === undefined ? "ISSUE" : "ISSUE_ADVANCED")}`,
 							"-F",
 							`searchQuery=${searchQualifier(input)}`,
 							"-F",
@@ -155,8 +163,8 @@ export class GitHubService extends Context.Service<
 					})
 			}
 
-			const listPullRequestSearchPage = searchItemPage("listPullRequestSearchPage", pullRequestSummarySearchQuery, RawPullRequestSummaryNodeSchema, parsePullRequestSummary)
-			const listIssueSearchPage = searchItemPage("listIssueSearchPage", issueSearchQuery, RawIssueSearchNodeSchema, parseIssueSearchNode)
+			const listPullRequestSearchPage = searchItemPage("listPullRequestSearchPage", pullRequestSummarySearchQueryFor, RawPullRequestSummaryNodeSchema, parsePullRequestSummary)
+			const listIssueSearchPage = searchItemPage("listIssueSearchPage", issueSearchQueryFor, RawIssueSearchNodeSchema, parseIssueSearchNode)
 
 			// Repo-scoped PRs use GitHub's `repository.pullRequests` connection rather
 			// than `search`; it's faster and returns authoritative repo ordering.

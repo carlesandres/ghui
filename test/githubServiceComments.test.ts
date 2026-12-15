@@ -124,6 +124,44 @@ describe("GitHubService list queries", () => {
 		expect(call.args).toContain("first=1")
 	})
 
+	const emptySearchResponse = JSON.stringify({ data: { search: { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } } } })
+	const searchCall = async (input: { readonly repository: string | null; readonly rawQualifier?: string; readonly mode?: "all" | "authored" }) => {
+		const recorder: RecordedCall[] = []
+		const layer = GitHubService.layerNoDeps.pipe(Layer.provide(fakeCommandRunner(emptySearchResponse, recorder)))
+		await runWith(
+			GitHubService.use((github) =>
+				github.listPullRequestPage({
+					kind: "pullRequest",
+					mode: input.mode ?? "all",
+					repository: input.repository,
+					cursor: null,
+					pageSize: 5,
+					...(input.rawQualifier ? { rawQualifier: input.rawQualifier } : {}),
+				}),
+			),
+			layer,
+		)
+		const call = operationCall(recorder)
+		return { query: call.args.find((arg) => arg.startsWith("query=")) ?? "", search: call.args.find((arg) => arg.startsWith("searchQuery=")) ?? null }
+	}
+
+	test("custom queues search with ISSUE_ADVANCED, with or without a repository", async () => {
+		const global = await searchCall({ repository: null, rawQualifier: "user:me (author:@me OR author:app/dependabot)" })
+		expect(global.query).toContain("type: ISSUE_ADVANCED")
+		expect(global.search).toBe("searchQuery=is:pr user:me (author:@me OR author:app/dependabot) is:open archived:false sort:updated-desc")
+
+		// Regression: with a repository, a custom queue used to take the
+		// repository-connection path and silently drop its query.
+		const scoped = await searchCall({ repository: "owner/repo", rawQualifier: "author:app/dependabot" })
+		expect(scoped.query).toContain("type: ISSUE_ADVANCED")
+		expect(scoped.search).toBe("searchQuery=is:pr repo:owner/repo author:app/dependabot is:open archived:false sort:updated-desc")
+	})
+
+	test("built-in search views keep ISSUE search", async () => {
+		const builtIn = await searchCall({ repository: null, mode: "authored" })
+		expect(builtIn.query).toContain("type: ISSUE,")
+	})
+
 	test("classifies GitHub rate limit errors", () => {
 		expect(classifyGitHubRateLimit("graphql_rate_limit: API rate limit already exceeded")).toBe("graphql")
 		expect(classifyGitHubRateLimit("You have exceeded a secondary rate limit")).toBe("secondary")
