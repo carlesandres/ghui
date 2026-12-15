@@ -9,6 +9,7 @@ import { canEditComment } from "../ui/comments/useCommentMutations.js"
 import type { PullRequestComment } from "../domain.js"
 import type { PullRequestView } from "../pullRequestViews.js"
 import { parseRepositoryInput } from "../pullRequestViews.js"
+import { customQueuesAtom } from "../ui/pullRequests/atoms.js"
 
 interface CommandPaletteShape {
 	readonly query: string
@@ -73,6 +74,7 @@ export const useCommandRegistry = ({
 }: UseCommandRegistryInput & { readonly closeActiveModal: () => void; readonly flashNotice: (msg: string) => void }): CommandRegistry => {
 	const dispatchCommand = useAtomSet(dispatchCommandAtom, { mode: "promise" })
 	const commandSnapshots = useAtomValue(commandSnapshotsAtom)
+	const customQueues = useAtomValue(customQueuesAtom)
 	const registeredCommands = useMemo<readonly AppCommand[]>(
 		() =>
 			commandSnapshots.map((snapshot) => ({
@@ -147,11 +149,22 @@ export const useCommandRegistry = ({
 			}),
 		]
 	})()
-	const staticPaletteCommands = commandPaletteActive
-		? filterCommands(
-				appCommands.filter((command) => command.id !== "command.open" && commandEnabled(command)),
-				commandPalette.query,
+	// One palette entry per configured custom queue. Unlike the filter modal,
+	// these work with no repository selected (the search then spans GitHub).
+	const customQueueCommands: readonly AppCommand[] = commandPaletteActive
+		? customQueues.map(({ name, query }) =>
+				defineCommand({
+					id: `view.custom-queue:${name}`,
+					title: `Show custom queue: ${name}`,
+					scope: "View",
+					subtitle: selectedRepository ? `${query} in ${selectedRepository}` : query,
+					keywords: ["custom", "queue", "view", "filter"],
+					run: () => switchViewTo({ _tag: "CustomQueue", name, query, repository: selectedRepository }),
+				}),
 			)
+		: []
+	const staticPaletteCommands = commandPaletteActive
+		? filterCommands([...appCommands.filter((command) => command.id !== "command.open" && commandEnabled(command)), ...customQueueCommands], commandPalette.query)
 		: []
 	const activePaletteScope: CommandScope | null = commentsViewActive ? "Comments" : diffFullView ? "Diff" : detailFullView ? "View" : null
 	const commandPaletteCommands = commandPaletteActive
