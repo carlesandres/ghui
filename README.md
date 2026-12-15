@@ -94,26 +94,26 @@ behavior.
 
 ### Custom filters
 
-Define repo-scoped PR and issue filters that appear as additional queue tabs
-when browsing a repository:
+Define PR and issue filters by GitHub search query:
 
 ```json
 {
 	"customQueues": [
-		{ "name": "needs review", "query": "review-requested:@me is:open" },
-		{ "name": "my bugs", "query": "author:@me label:bug is:open" }
+		{ "name": "needs review", "query": "review-requested:@me" },
+		{ "name": "mine + bots", "query": "user:my-org (author:@me OR author:app/dependabot)" }
 	]
 }
 ```
 
-Each entry requires a `name` (the tab label) and a `query` (a raw GitHub
-search string). When a custom filter tab is selected, ghui queries:
+Each entry requires a `name` and a `query` (a GitHub search string; `OR` and parentheses work). Open one with the command palette (`ctrl-p`, then "Show custom queue: <name>"), with or without a repository selected. Inside a repository they also appear in the filter modal (`f`).
 
-- **Pull Requests tab**: `is:pr repo:<current-repo> <query>`
-- **Issues tab**: `is:issue repo:<current-repo> <query>`
+ghui runs the query with GitHub's advanced issue search and adds:
 
-Custom filter tabs only appear when you are browsing a specific repository.
-Nothing is appended automatically beyond `is:pr`/`is:issue` and `repo:`.
+- `is:pr` (Pull Requests tab) or `is:issue` (Issues tab), unless the query already says `is:pr`/`is:issue`;
+- `repo:<current-repo>`, only when a repository is selected;
+- `is:open`, `archived:false` and `sort:updated-desc`, each only when the query sets no value for that qualifier (for example `is:merged` or `sort:created-asc`).
+
+With no repository selected, the Issues tab stays on your authored issues.
 
 ### Open in editor
 
