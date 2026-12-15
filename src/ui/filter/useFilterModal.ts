@@ -73,7 +73,10 @@ export const useFilterModal = ({
 		const currentValue = activeFilterValue()
 		setFilterModal({
 			surface: activeWorkspaceSurface,
-			selectedIndex: Math.max(0, options.findIndex((option) => option.value === currentValue)),
+			selectedIndex: Math.max(
+				0,
+				options.findIndex((option) => option.value === currentValue),
+			),
 		})
 	}
 

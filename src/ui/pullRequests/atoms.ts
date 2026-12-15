@@ -54,9 +54,7 @@ export const retryProgressAtom = Atom.make<RetryProgress>(initialRetryProgress).
 export const activeViewAtom = Atom.make<PullRequestView>(initialPullRequestView(null)).pipe(Atom.keepAlive)
 export const queueLoadCacheAtom = Atom.make<Partial<Record<string, PullRequestLoad>>>({}).pipe(Atom.keepAlive)
 export const queueSelectionAtom = Atom.make<Partial<Record<string, number>>>({}).pipe(Atom.keepAlive)
-export const customQueuesAtom = Atom.make<readonly CustomQueueConfig[]>(
-	await Effect.runPromise(loadStoredCustomQueues),
-).pipe(Atom.keepAlive)
+export const customQueuesAtom = Atom.make<readonly CustomQueueConfig[]>(await Effect.runPromise(loadStoredCustomQueues)).pipe(Atom.keepAlive)
 
 // === Data-fetching atoms ===
 //

@@ -31,14 +31,11 @@ export const viewToListInput = (view: PullRequestView, cursor: string | null, pa
 // Custom queues include the raw query in the cache key so two queues with
 // different queries never share a bucket within the same repository.
 export const viewCacheKey = (view: PullRequestView): string =>
-	view._tag === "CustomQueue"
-		? `pullRequest:custom:${view.query}:${view.repository}`
-		: itemQueryCacheKey("pullRequest", viewToPullRequestQuery(view))
+	view._tag === "CustomQueue" ? `pullRequest:custom:${view.query}:${view.repository}` : itemQueryCacheKey("pullRequest", viewToPullRequestQuery(view))
 
 export const viewEquals = (left: PullRequestView, right: PullRequestView): boolean => {
 	if (left._tag !== right._tag) return false
-	if (left._tag === "CustomQueue" && right._tag === "CustomQueue")
-		return left.query === right.query && left.repository === right.repository
+	if (left._tag === "CustomQueue" && right._tag === "CustomQueue") return left.query === right.query && left.repository === right.repository
 	return viewMode(left) === viewMode(right) && left.repository === right.repository
 }
 
@@ -60,8 +57,7 @@ export const nextView = (view: PullRequestView, views: readonly PullRequestView[
 	return views[(index + delta + views.length) % views.length]!
 }
 
-export const viewLabel = (view: PullRequestView) =>
-	view._tag === "Repository" ? view.repository : view._tag === "CustomQueue" ? view.name : pullRequestQueueLabels[view.mode]
+export const viewLabel = (view: PullRequestView) => (view._tag === "Repository" ? view.repository : view._tag === "CustomQueue" ? view.name : pullRequestQueueLabels[view.mode])
 
 export const parseRepositoryInput = (input: string) => {
 	const trimmed = input.trim()

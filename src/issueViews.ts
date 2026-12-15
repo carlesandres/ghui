@@ -28,13 +28,10 @@ export const issueViewToListInput = (view: IssueView, cursor: string | null, pag
 // `pullRequest:`; issue keys start with `issue:`. Migration `003` relies on
 // that prefix split when pruning legacy snapshots.
 export const issueViewCacheKey = (view: IssueView): string =>
-	view._tag === "CustomQueue"
-		? `issue:custom:${view.query}:${view.repository}`
-		: itemQueryCacheKey("issue", issueViewToQuery(view))
+	view._tag === "CustomQueue" ? `issue:custom:${view.query}:${view.repository}` : itemQueryCacheKey("issue", issueViewToQuery(view))
 
 export const issueViewEquals = (left: IssueView, right: IssueView): boolean => {
 	if (left._tag !== right._tag) return false
-	if (left._tag === "CustomQueue" && right._tag === "CustomQueue")
-		return left.query === right.query && left.repository === right.repository
+	if (left._tag === "CustomQueue" && right._tag === "CustomQueue") return left.query === right.query && left.repository === right.repository
 	return issueViewMode(left) === issueViewMode(right) && left.repository === right.repository
 }
