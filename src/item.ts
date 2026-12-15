@@ -30,8 +30,8 @@ export interface ItemListInput<K extends ItemKind = ItemKind> {
 	readonly repository: string | null
 	readonly cursor: string | null
 	readonly pageSize: number
-	// When set, replaces the mode qualifier with a verbatim GitHub search string.
-	// `is:pr`/`is:issue` and `repo:` are still prepended automatically.
+	// When set, replaces the mode qualifier with a verbatim GitHub search string
+	// (custom queues). See `searchQualifier` for what is still added.
 	readonly rawQualifier?: string
 }
 
@@ -67,19 +67,38 @@ const modeQualifier = (mode: ItemListMode): string | null => {
 	}
 }
 
+// True when `query` already contains a qualifier token matching `pattern`,
+// optionally negated (`-is:open`) or opening a group (`(is:open`).
+const hasQualifier = (query: string, pattern: RegExp) => query.split(/\s+/).some((token) => pattern.test(token.replace(/^[(-]+/, "")))
+
+// Custom-queue query: the user's string, plus only the scoping it lacks.
+// `repo:` is added only when a repository is selected; the built-in defaults
+// (open, non-archived, newest first) are added only when the user hasn't
+// already chosen a value for that qualifier.
+const customSearchQualifier = (kind: ItemKind, repository: string | null, rawQualifier: string): string => {
+	const query = rawQualifier.trim()
+	const kindPart = kindQualifier(kind)
+	const parts: string[] = []
+	if (!hasQualifier(query, new RegExp(`^${kindPart}\\b`, "i"))) parts.push(kindPart)
+	if (repository !== null) parts.push(`repo:${repository}`)
+	if (query.length > 0) parts.push(query)
+	if (!hasQualifier(query, /^(is|state):(open|closed|merged|unmerged)\b/i)) parts.push("is:open")
+	if (!hasQualifier(query, /^archived:/i)) parts.push("archived:false")
+	if (!hasQualifier(query, /^sort:/i)) parts.push("sort:updated-desc")
+	return parts.join(" ")
+}
+
 // Build the GitHub search-query string for a given list input.
 //
-// When `rawQualifier` is set the caller's string is used verbatim; only
-// `is:pr`/`is:issue` and `repo:` are prepended. This path is exclusively for
-// user-defined custom filters and is always called with a non-null repository.
+// When `rawQualifier` is set (user-defined custom queues) the caller's string
+// is kept verbatim and only the qualifiers it lacks are added; see
+// `customSearchQualifier`. A custom queue may run with or without a repository.
 //
 // For built-in modes the string is fully composed here (open, non-archived,
 // sort by updated). Throws `IllegalQueryError` for `mode: "all"` with no
 // repository — that combination means "every PR/issue on GitHub".
 export const searchQualifier = (input: ItemListInput): string => {
-	if (input.rawQualifier !== undefined) {
-		return `${kindQualifier(input.kind)} repo:${input.repository} ${input.rawQualifier}`.trimEnd()
-	}
+	if (input.rawQualifier !== undefined) return customSearchQualifier(input.kind, input.repository, input.rawQualifier)
 	if (input.mode === "all" && input.repository === null) {
 		throw new IllegalQueryError(`mode "all" requires a repository; got null for kind=${input.kind}`)
 	}

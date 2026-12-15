@@ -5,8 +5,9 @@ import type { CustomQueueConfig } from "./themeStore.js"
 export type PullRequestView =
 	| { readonly _tag: "Repository"; readonly repository: string }
 	| { readonly _tag: "Queue"; readonly mode: PullRequestUserQueueMode; readonly repository: string | null }
-	// CustomQueue is always repo-scoped — `repository` is a non-null string.
-	| { readonly _tag: "CustomQueue"; readonly name: string; readonly query: string; readonly repository: string }
+	// CustomQueue runs the user's search query, scoped to `repository` when one
+	// is selected and across all of GitHub when it is null.
+	| { readonly _tag: "CustomQueue"; readonly name: string; readonly query: string; readonly repository: string | null }
 
 export const initialPullRequestView = (repository: string | null = null): PullRequestView =>
 	repository ? { _tag: "Repository", repository } : { _tag: "Queue", mode: "authored", repository: null }
@@ -16,8 +17,8 @@ export const viewMode = (view: PullRequestView): PullRequestQueueMode => (view._
 export const viewRepository = (view: PullRequestView) => view.repository
 
 // Convert a view into the unified service input.
-// CustomQueue uses mode "all" + rawQualifier so the repo is always scoped
-// and the user's query string is passed through verbatim.
+// CustomQueue uses mode "all" + rawQualifier: the user's query string is
+// passed through verbatim and scoped to the repository only when one is set.
 export const viewToPullRequestQuery = (view: PullRequestView): PullRequestQuery =>
 	view._tag === "Repository"
 		? { mode: "all", repository: view.repository, textFilter: "" }
@@ -29,9 +30,11 @@ export const viewToListInput = (view: PullRequestView, cursor: string | null, pa
 	pullRequestQueryToListInput(viewToPullRequestQuery(view), cursor, pageSize)
 
 // Custom queues include the raw query in the cache key so two queues with
-// different queries never share a bucket within the same repository.
+// different queries never share a bucket. The repository (or `_` for none)
+// stays the last `:` segment, as `itemQueryCacheKeyHasRepository` expects;
+// repository names never contain `:` or equal `_`, so keys can't collide.
 export const viewCacheKey = (view: PullRequestView): string =>
-	view._tag === "CustomQueue" ? `pullRequest:custom:${view.query}:${view.repository}` : itemQueryCacheKey("pullRequest", viewToPullRequestQuery(view))
+	view._tag === "CustomQueue" ? `pullRequest:custom:${view.query}:${view.repository ?? "_"}` : itemQueryCacheKey("pullRequest", viewToPullRequestQuery(view))
 
 export const viewEquals = (left: PullRequestView, right: PullRequestView): boolean => {
 	if (left._tag !== right._tag) return false
@@ -39,13 +42,13 @@ export const viewEquals = (left: PullRequestView, right: PullRequestView): boole
 	return viewMode(left) === viewMode(right) && left.repository === right.repository
 }
 
-// Custom queues only appear when a repository is in scope.
+// Custom queues appear both with and without a selected repository.
 export const activePullRequestViews = (view: PullRequestView, customQueues: readonly CustomQueueConfig[] = []): readonly PullRequestView[] => {
 	const repository = viewRepository(view)
 	return [
 		...(repository ? [{ _tag: "Repository" as const, repository }] : []),
 		...pullRequestQueueModes.map((mode) => ({ _tag: "Queue" as const, mode, repository })),
-		...(repository ? customQueues.map(({ name, query }) => ({ _tag: "CustomQueue" as const, name, query, repository })) : []),
+		...customQueues.map(({ name, query }) => ({ _tag: "CustomQueue" as const, name, query, repository })),
 	]
 }
 

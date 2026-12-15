@@ -43,4 +43,21 @@ describe("issueViewForPullRequestView", () => {
 			repository: "kitlangton/ghui",
 		})
 	})
+
+	test("CustomQueue with a repository → matching CustomQueue issue view", () => {
+		expect(issueViewForPullRequestView({ _tag: "CustomQueue", name: "bots", query: "author:app/dependabot", repository: "owner/name" })).toEqual({
+			_tag: "CustomQueue",
+			name: "bots",
+			query: "author:app/dependabot",
+			repository: "owner/name",
+		})
+	})
+
+	test("CustomQueue without a repository → global authored issue queue", () => {
+		expect(issueViewForPullRequestView({ _tag: "CustomQueue", name: "bots", query: "is:pr user:me", repository: null })).toEqual({
+			_tag: "Queue",
+			mode: "authored",
+			repository: null,
+		})
+	})
 })

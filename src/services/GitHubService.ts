@@ -193,10 +193,11 @@ export class GitHubService extends Context.Service<
 
 			// One page-fetcher per kind, accepting the unified `ItemListInput`.
 			// Mode "all" with a repository uses GitHub's repository connection (faster
-			// and authoritative ordering); everything else uses the search endpoint.
+			// and authoritative ordering); everything else, including custom queues
+			// (`rawQualifier`), uses the search endpoint.
 			const listPullRequestPage = Effect.fn("GitHubService.listPullRequestPage")(function* (input: ItemListInput<"pullRequest">) {
 				const pageSize = Math.max(1, Math.min(100, input.pageSize))
-				if (input.mode === "all" && input.repository !== null) {
+				if (input.mode === "all" && input.repository !== null && input.rawQualifier === undefined) {
 					return yield* listRepositoryPullRequestPage({ repository: input.repository, cursor: input.cursor, pageSize })
 				}
 				return yield* listPullRequestSearchPage({ ...input, pageSize })
