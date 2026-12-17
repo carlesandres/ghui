@@ -123,4 +123,24 @@ describe("custom queue tabs in the app", () => {
 		expect(pulls).toMatchObject({ header: "HOME / mock-org/repo-0  @kitlangton", active: "PULL REQUESTS" })
 		expect(pulls!.tabs).toBe(repo!.tabs)
 	}, 60_000)
+
+	test("4 and 5 open the custom tabs with no repository selected, and 6 does nothing", async () => {
+		const [, bots, bugs, nothing] = await probe(queues, ["4", "5", "6"])
+		expect(bots).toMatchObject({ header: "HOME / Bots  @kitlangton", active: "Bots" })
+		expect(bugs).toMatchObject({ header: "HOME / Bugs  @kitlangton", active: "Bugs" })
+		expect(nothing).toEqual(bugs)
+	}, 60_000)
+
+	test("inside a repository the custom tabs move down one position", async () => {
+		const [, , repo, bugs, nothing] = await probe(queues, ["shift+tab", "return", "4", "5"])
+		expect(repo!.active).toBe("PULL REQUESTS")
+		expect(bugs).toMatchObject({ header: "HOME / mock-org/repo-0 / Bugs  @kitlangton", active: "Bugs" })
+		expect(nothing).toEqual(bugs)
+	}, 60_000)
+
+	test("a digit followed by j is still a vim count, not a tab switch", async () => {
+		const [start, counted, later] = await probe(queues, ["4 j", "6"])
+		expect(counted).toEqual(start)
+		expect(later).toEqual(start)
+	}, 60_000)
 })

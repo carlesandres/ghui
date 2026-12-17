@@ -9,11 +9,15 @@ import { act } from "react"
 // and the config directory (read once at import time) stay out of the shared
 // test process.
 
-// "tab", "shift+tab", "return", or a printable key.
+// "tab", "shift+tab", "return", or printable keys; space-separated keys are
+// pressed back to back within one step (e.g. "4 j" for a vim count).
 type Step = { readonly key: string }
 
-const settle = async (renderOnce: () => Promise<void>, predicate: () => boolean, attempts = 120) => {
-	for (let i = 0; i < attempts; i++) {
+// Waits by time rather than by render count: a lone digit only fires once the
+// keymap's sequence timeout (500ms) has passed.
+const settle = async (renderOnce: () => Promise<void>, predicate: () => boolean, timeoutMs: number) => {
+	const deadline = Date.now() + timeoutMs
+	while (Date.now() < deadline) {
 		await act(async () => {
 			await renderOnce()
 			await new Promise<void>((resolve) => setTimeout(resolve, 1))
@@ -46,18 +50,20 @@ export const probeCustomQueueTabs = async (steps: readonly Step[]) => {
 			.join(" ")
 		return { header: lines[0]!.trim(), tabs: lines[2]!.trim(), active }
 	}
-	const loaded = await settle(setup.renderOnce, () => rows().tabs.includes("PULL REQUESTS") && /PULL REQUESTS \d/.test(setup.captureCharFrame()))
+	const loaded = await settle(setup.renderOnce, () => rows().tabs.includes("PULL REQUESTS") && /PULL REQUESTS \d/.test(setup.captureCharFrame()), 10_000)
 	if (!loaded) throw new Error(`App did not load:\n${setup.captureCharFrame()}`)
 	const frames = [rows()]
 	for (const step of steps) {
 		const before = setup.captureCharFrame()
 		act(() => {
-			if (step.key === "tab") setup.mockInput.pressTab()
-			else if (step.key === "shift+tab") setup.mockInput.pressTab({ shift: true })
-			else if (step.key === "return") setup.mockInput.pressEnter()
-			else setup.mockInput.pressKey(step.key)
+			for (const key of step.key.split(" ")) {
+				if (key === "tab") setup.mockInput.pressTab()
+				else if (key === "shift+tab") setup.mockInput.pressTab({ shift: true })
+				else if (key === "return") setup.mockInput.pressEnter()
+				else setup.mockInput.pressKey(key)
+			}
 		})
-		await settle(setup.renderOnce, () => setup.captureCharFrame() !== before && !setup.captureCharFrame().includes("Loading"), 40)
+		await settle(setup.renderOnce, () => setup.captureCharFrame() !== before && !setup.captureCharFrame().includes("Loading"), 1_000)
 		frames.push(rows())
 	}
 	act(() => root.unmount())

@@ -77,7 +77,8 @@ export const useTextInputDispatcher = (input: UseTextInputDispatcherInput): void
 		}
 
 		// Numeric tab shortcuts (1/2/3) — only active in list mode (no modal,
-		// no full-view, no filter editing).
+		// no full-view, no filter editing). 4-9 live only in the list keymap:
+		// firing them here would pre-empt vim counts such as `4 j`.
 		if (!input.filterMode && !input.detailFullView && !input.diffFullView && !input.commentsViewActive) {
 			const text = printableKeyText(key)
 			if (text === "1" || text === "2" || text === "3") {

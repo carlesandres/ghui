@@ -182,7 +182,7 @@ Requires the GitHub CLI (`gh`) the same as the rest of ghui; nothing extra to co
 - `gg` / `G`: jump to first or last pull request
 - `ctrl-u` / `ctrl-d`: page up or down
 - `tab` / `shift-tab`: switch tab (REPOS, PULL REQUESTS, ISSUES, then any custom queues)
-- `1` / `2` / `3`: jump to the first, second or third tab
+- `1`-`9`: jump to the tab at that position
 - `ctrl-p` / `cmd-k`: open the command palette
 - `/`: filter
 - `enter`: expand details; normal PR actions still work while details are expanded

@@ -34,6 +34,7 @@ export interface ListNavCtx {
 }
 
 const List = context<ListNavCtx>()
+const tabOrdinals = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth"] as const
 const itemSelected = (s: ListNavCtx) => (s.visibleCount > 0 ? true : "No item selected.")
 const reposActive = (s: ListNavCtx) => s.activeSurface === "repos"
 const filterableSurfaceActive = (s: ListNavCtx) => s.canGoUpWorkspace && (s.activeSurface === "pullRequests" || s.activeSurface === "issues")
@@ -46,11 +47,15 @@ const goHome = (s: ListNavCtx) => {
 
 export const listNavKeymap = List(
 	// Single-key command shortcuts (delegate to existing AppCommand registry)
-	// Number keys pick a tab by position, so a custom queue tab in the first
-	// three positions is reachable the same way as a built-in one.
-	{ id: "workspace.first", title: "First surface", keys: ["1"], run: (s) => s.selectWorkspaceTab(0) },
-	{ id: "workspace.second", title: "Second surface", keys: ["2"], run: (s) => s.selectWorkspaceTab(1) },
-	{ id: "workspace.third", title: "Third surface", keys: ["3"], run: (s) => s.selectWorkspaceTab(2) },
+	// Number keys pick a tab by position, built-in or custom queue alike; a
+	// digit past the last tab does nothing. Each digit also starts a vim count
+	// (`4 j`), so a lone digit fires once the sequence timeout passes.
+	...tabOrdinals.map((ordinal, index) => ({
+		id: `workspace.${ordinal.toLowerCase()}`,
+		title: `${ordinal} surface`,
+		keys: [`${index + 1}`],
+		run: (s: ListNavCtx) => s.selectWorkspaceTab(index),
+	})),
 	{ id: "workspace.next-tab", title: "Next surface", keys: ["tab"], run: (s) => s.cycleWorkspaceSurface(1) },
 	{ id: "workspace.prev-tab", title: "Previous surface", keys: ["shift+tab"], run: (s) => s.cycleWorkspaceSurface(-1) },
 	{ id: "workspace.go-home", title: "Go home", keys: ["g h"], run: goHome },
