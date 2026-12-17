@@ -15,16 +15,10 @@ export interface UseTextInputDispatcherInput {
 	readonly changedFilesModalActive: boolean
 	readonly labelModalActive: boolean
 	readonly filterMode: boolean
-	readonly detailFullView: boolean
-	readonly diffFullView: boolean
-	readonly commentsViewActive: boolean
 
 	// Modal sub-state needed for routing
 	readonly themeModal: ThemeModalState
 	readonly submitReviewModal: SubmitReviewModalState
-
-	// Workspace surface tabs (for 1/2/3 numeric shortcuts)
-	readonly selectWorkspaceTab: (index: number) => void
 
 	// Per-modal text-input setters
 	readonly setCommandPalette: (next: CommandPaletteState | ((prev: CommandPaletteState) => CommandPaletteState)) => void
@@ -40,8 +34,8 @@ export interface UseTextInputDispatcherInput {
  * Routes raw text keystrokes to whichever modal owns input right now.
  * The precedence order encodes the modal stack:
  *
- *   command palette > open-repo > numeric tabs (when in list mode) >
- *   theme > comment > submit-review > changed-files > label > filter
+ *   command palette > open-repo > theme > comment > submit-review >
+ *   changed-files > label > filter
  *
  * This is the load-bearing invariant — any module that wants to claim
  * raw keyboard input registers via this dispatcher rather than a
@@ -49,7 +43,8 @@ export interface UseTextInputDispatcherInput {
  *
  * Modal-action keys (q/ctrl+c/escape/return/etc.) live in the keymap
  * layer; this hook only handles characters that need byte-by-byte
- * accumulation into a query/body string.
+ * accumulation into a query/body string. Number keys that pick a tab are
+ * keymap bindings too, so a digit typed here never switches tabs.
  */
 export const useTextInputDispatcher = (input: UseTextInputDispatcherInput): void => {
 	useKeyboard((key) => {
@@ -74,17 +69,6 @@ export const useTextInputDispatcher = (input: UseTextInputDispatcherInput): void
 				}))
 			}
 			return
-		}
-
-		// Numeric tab shortcuts (1/2/3) — only active in list mode (no modal,
-		// no full-view, no filter editing). 4-9 live only in the list keymap:
-		// firing them here would pre-empt vim counts such as `4 j`.
-		if (!input.filterMode && !input.detailFullView && !input.diffFullView && !input.commentsViewActive) {
-			const text = printableKeyText(key)
-			if (text === "1" || text === "2" || text === "3") {
-				input.selectWorkspaceTab(Number(text) - 1)
-				return
-			}
 		}
 
 		if (input.themeModalActive) {
