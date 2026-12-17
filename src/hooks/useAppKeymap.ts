@@ -47,7 +47,6 @@ export interface UseAppKeymapInput {
 
 	// Surfaces
 	readonly activeWorkspaceSurface: WorkspaceSurface
-	readonly workspaceTabSurfaces: readonly WorkspaceSurface[]
 
 	// Modal action handlers
 	readonly closeActiveModal: () => void
@@ -139,6 +138,7 @@ export interface UseAppKeymapInput {
 	readonly switchQueueMode: (delta: 1 | -1) => void
 	readonly switchWorkspaceSurface: (next: WorkspaceSurface) => void
 	readonly cycleWorkspaceSurface: (delta: 1 | -1) => void
+	readonly selectWorkspaceTab: (index: number) => void
 	readonly scrollDetailPreviewBy: (y: number) => void
 	readonly scrollDetailPreviewTo: (y: number) => void
 	readonly stepSelected: (delta: number) => void
@@ -298,7 +298,6 @@ export const useAppKeymap = (i: UseAppKeymapInput): void => {
 				visibleCount: i.activeWorkspaceSurface === "repos" ? i.repositoryItemsLength : i.activeWorkspaceSurface === "pullRequests" ? i.visiblePullRequestsLength : i.issuesLength,
 				hasFilter: i.filterQuery.length > 0,
 				activeSurface: i.activeWorkspaceSurface,
-				surfaces: i.workspaceTabSurfaces,
 				canGoUpWorkspace: i.selectedRepository !== null,
 				canScrollDetailPreview:
 					(i.activeWorkspaceSurface === "pullRequests" && i.selectedPullRequest !== null) ||
@@ -320,6 +319,7 @@ export const useAppKeymap = (i: UseAppKeymapInput): void => {
 				},
 				switchQueueMode: i.switchQueueMode,
 				switchWorkspaceSurface: i.switchWorkspaceSurface,
+				selectWorkspaceTab: i.selectWorkspaceTab,
 				cycleWorkspaceSurface: i.cycleWorkspaceSurface,
 				scrollDetailPreviewBy: i.scrollDetailPreviewBy,
 				scrollDetailPreviewTo: i.scrollDetailPreviewTo,
@@ -354,9 +354,7 @@ export const useAppKeymap = (i: UseAppKeymapInput): void => {
 			commentsViewActive: i.commentsViewActive,
 			themeModal: i.themeModal,
 			submitReviewModal: i.submitReviewModal,
-			workspaceTabSurfaces: i.workspaceTabSurfaces,
-			activeWorkspaceSurface: i.activeWorkspaceSurface,
-			switchWorkspaceSurface: i.switchWorkspaceSurface,
+			selectWorkspaceTab: i.selectWorkspaceTab,
 			setCommandPalette: i.setCommandPalette,
 			setOpenRepositoryModal: i.setOpenRepositoryModal,
 			setChangedFilesModal: i.setChangedFilesModal,

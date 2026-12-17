@@ -1,11 +1,13 @@
-import type { MutableRefObject } from "react"
+import { type MutableRefObject, useRef } from "react"
 import type * as Atom from "effect/unstable/reactivity/Atom"
 import { useAtomSet } from "@effect/atom-react"
 import { devLog } from "../devLog.js"
 import type { PullRequestItem } from "../domain.js"
-import { type PullRequestView, nextView, viewCacheKey, viewEquals } from "../pullRequestViews.js"
+import { type PullRequestView, initialPullRequestView, nextView, viewCacheKey, viewEquals } from "../pullRequestViews.js"
 import { issueViewForPullRequestView } from "../viewSync.js"
-import { type WorkspaceSurface, nextWorkspaceSurface } from "../workspaceSurfaces.js"
+import type { WorkspaceSurface } from "../workspaceSurfaces.js"
+import { type WorkspaceTab, activeWorkspaceTabIndex, nextWorkspaceTabIndex } from "../workspaceTabs.js"
+import type { CustomQueueConfig } from "../themeStore.js"
 import { queueSelectionAtom } from "../ui/pullRequests/atoms.js"
 import { recentRepositoriesAtom, workspaceScopeAtom } from "../workspace/atoms.js"
 import type { IssueView } from "../issueViews.js"
@@ -40,6 +42,7 @@ export interface UseWorkspaceNavigationInput {
 	readonly setActiveWorkspaceSurface: (next: WorkspaceSurface) => void
 	readonly activeWorkspaceSurface: WorkspaceSurface
 	readonly workspaceTabSurfaces: readonly WorkspaceSurface[]
+	readonly workspaceTabs: readonly WorkspaceTab[]
 	readonly selectedRepository: string | null
 	readonly refreshGenerationRef: MutableRefObject<number>
 	readonly resetHydration: () => void
@@ -51,6 +54,9 @@ export interface WorkspaceNavigation {
 	readonly switchQueueMode: (delta: 1 | -1) => void
 	readonly switchWorkspaceSurface: (surface: WorkspaceSurface) => void
 	readonly cycleWorkspaceSurface: (delta: 1 | -1) => void
+	readonly selectWorkspaceTab: (index: number) => void
+	readonly openCustomQueue: (queue: CustomQueueConfig) => void
+	readonly leaveCustomQueue: () => void
 	readonly goUpWorkspaceScope: () => boolean
 }
 
@@ -87,6 +93,7 @@ export const useWorkspaceNavigation = (input: UseWorkspaceNavigationInput): Work
 		setActiveWorkspaceSurface,
 		activeWorkspaceSurface,
 		workspaceTabSurfaces,
+		workspaceTabs,
 		selectedRepository,
 		refreshGenerationRef,
 		resetHydration,
@@ -94,6 +101,9 @@ export const useWorkspaceNavigation = (input: UseWorkspaceNavigationInput): Work
 	} = input
 	const setRecentRepositories = useAtomSet(recentRepositoriesAtom)
 	const setWorkspaceScope = useAtomSet(workspaceScopeAtom)
+	// The built-in pull request view that was showing before a custom queue
+	// tab opened, so the PULL REQUESTS tab can return to it.
+	const builtInViewRef = useRef<PullRequestView | null>(null)
 
 	const switchViewTo = (view: PullRequestView) => {
 		devLog("switchViewTo:enter", { from: activeView, to: view, equal: viewEquals(view, activeView) })
@@ -101,6 +111,7 @@ export const useWorkspaceNavigation = (input: UseWorkspaceNavigationInput): Work
 			if (view.repository !== selectedRepository) setWorkspaceScope(workspaceScopeForRepository(view.repository))
 			return
 		}
+		if (view._tag === "CustomQueue" && activeView._tag !== "CustomQueue") builtInViewRef.current = activeView
 		refreshGenerationRef.current += 1
 		if (!filterMode && filterQuery.length === 0) setQueueSelection((current) => ({ ...current, [currentQueueCacheKey]: selectedIndex }))
 		const issueView = issueViewForPullRequestView(view)
@@ -128,8 +139,22 @@ export const useWorkspaceNavigation = (input: UseWorkspaceNavigationInput): Work
 
 	const switchQueueMode = (delta: 1 | -1) => switchViewTo(nextView(activeView, activeViews, delta))
 
+	const leaveCustomQueue = () => {
+		if (activeView._tag !== "CustomQueue") return
+		const previous = builtInViewRef.current
+		switchViewTo(previous && previous.repository === selectedRepository ? previous : initialPullRequestView(selectedRepository))
+	}
+
+	// A custom queue tab shows the pull request surface, so asking for the
+	// pull request surface while a custom queue is open means "back to the
+	// built-in pull request view".
 	const switchWorkspaceSurface = (surface: WorkspaceSurface) => {
 		if (!workspaceTabSurfaces.includes(surface)) return
+		if (surface === "pullRequests") leaveCustomQueue()
+		showSurface(surface)
+	}
+
+	const showSurface = (surface: WorkspaceSurface) => {
 		if (surface === activeWorkspaceSurface) return
 		setActiveWorkspaceSurface(surface)
 		setDetailFullView(false)
@@ -152,7 +177,24 @@ export const useWorkspaceNavigation = (input: UseWorkspaceNavigationInput): Work
 		// shrunk in the meantime.
 	}
 
-	const cycleWorkspaceSurface = (delta: 1 | -1) => switchWorkspaceSurface(nextWorkspaceSurface(activeWorkspaceSurface, delta, workspaceTabSurfaces))
+	const selectWorkspaceTab = (index: number) => {
+		const tab = workspaceTabs[index]
+		if (!tab) return
+		if (tab._tag === "Surface") {
+			switchWorkspaceSurface(tab.surface)
+			return
+		}
+		openCustomQueue(tab)
+	}
+
+	const openCustomQueue = ({ name, query }: CustomQueueConfig) => {
+		switchViewTo({ _tag: "CustomQueue", name, query, repository: selectedRepository })
+		showSurface("pullRequests")
+	}
+
+	// Tab / shift+tab walk the whole tab row, custom queue tabs included.
+	const cycleWorkspaceSurface = (delta: 1 | -1) =>
+		selectWorkspaceTab(nextWorkspaceTabIndex(activeWorkspaceTabIndex(workspaceTabs, activeWorkspaceSurface, activeView), delta, workspaceTabs.length))
 
 	const goUpWorkspaceScope = (): boolean => {
 		if (!selectedRepository) return false
@@ -177,6 +219,9 @@ export const useWorkspaceNavigation = (input: UseWorkspaceNavigationInput): Work
 		switchQueueMode,
 		switchWorkspaceSurface,
 		cycleWorkspaceSurface,
+		selectWorkspaceTab,
+		openCustomQueue,
+		leaveCustomQueue,
 		goUpWorkspaceScope,
 	}
 }

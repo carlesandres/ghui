@@ -19,7 +19,7 @@ import { noticeAtom } from "../ui/notice/atoms.js"
 import type { PullRequestUserQueueMode } from "../domain.js"
 import { pullRequestQueueModes } from "../domain.js"
 import { issueMetadataText, pullRequestMetadataText } from "../ui/pullRequests.js"
-import { labelCacheAtom, selectedPullRequestAtom } from "../ui/pullRequests/atoms.js"
+import { activeViewAtom, labelCacheAtom, selectedPullRequestAtom } from "../ui/pullRequests/atoms.js"
 import { selectedRepositoryAtom, workspaceSurfaceAtom, workspaceTabSurfacesAtom } from "../workspace/atoms.js"
 import { type WorkspaceSurface, workspaceSurfaceLabels, workspaceSurfaces } from "../workspaceSurfaces.js"
 import {
@@ -113,6 +113,9 @@ function switchWorkspaceSurfaceEffect(surface: WorkspaceSurface) {
 	return Effect.gen(function* () {
 		const allowed = yield* Atom.get(workspaceTabSurfacesAtom)
 		if (!allowed.includes(surface)) return
+		// A custom queue tab is the pull request surface showing that queue;
+		// asking for pull requests returns to the built-in view first.
+		if (surface === "pullRequests" && (yield* Atom.get(activeViewAtom))._tag === "CustomQueue") yield* Effect.sync(() => invokeHandoff("leaveCustomQueue"))
 		const current = yield* Atom.get(workspaceSurfaceAtom)
 		if (current === surface) return
 		yield* Atom.set(workspaceSurfaceAtom, surface)

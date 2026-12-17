@@ -9,9 +9,3 @@ export const workspaceSurfaceLabels: Record<WorkspaceSurface, string> = {
 	pullRequests: "PULL REQUESTS",
 	issues: "ISSUES",
 }
-
-export const nextWorkspaceSurface = (surface: WorkspaceSurface, delta: 1 | -1, surfaces: readonly WorkspaceSurface[] = workspaceSurfaces): WorkspaceSurface => {
-	const index = Math.max(0, surfaces.indexOf(surface))
-	const next = (index + delta + surfaces.length) % surfaces.length
-	return surfaces[next]!
-}

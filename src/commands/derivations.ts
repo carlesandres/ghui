@@ -89,11 +89,16 @@ export const selectedIssueLabelAtom = Atom.make((get) => {
 export const selectedItemLabelAtom = Atom.make((get) => (get(workspaceSurfaceAtom) === "issues" ? get(selectedIssueLabelAtom) : get(selectedPullRequestLabelAtom)))
 
 // Workspace surface helpers — generated per surface so commands can be data.
+// While a custom queue tab is open the pull request surface is showing that
+// queue, so "Show PULL REQUESTS" still has somewhere to go.
+const surfaceTabActive = (get: Atom.AtomContext, surface: WorkspaceSurface) =>
+	get(workspaceSurfaceAtom) === surface && !(surface === "pullRequests" && get(activeViewAtom)._tag === "CustomQueue")
+
 export const workspaceSurfaceAlreadyActiveReasonAtom = (surface: WorkspaceSurface): Atom.Atom<string | null> =>
-	Atom.make((get) => (get(workspaceSurfaceAtom) === surface ? "Already showing this surface." : null))
+	Atom.make((get) => (surfaceTabActive(get, surface) ? "Already showing this surface." : null))
 
 export const workspaceSurfaceSubtitleAtom = (surface: WorkspaceSurface): Atom.Atom<string> =>
-	Atom.make((get) => (get(workspaceSurfaceAtom) === surface ? "Already showing this surface" : "Switch project surface"))
+	Atom.make((get) => (surfaceTabActive(get, surface) ? "Already showing this surface" : "Switch project surface"))
 
 // Issue-only commands need a slightly different gating: only enabled when the
 // issues surface is active *and* there's a selected issue.

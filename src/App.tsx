@@ -59,11 +59,11 @@ export const App = ({ systemThemeGeneration = 0 }: AppProps) => {
 				<>
 					<box paddingRight={1} backgroundColor={colors.background}>
 						<WorkspaceTabs
-							activeSurface={shell.activeWorkspaceSurface}
+							activeIndex={shell.activeWorkspaceTab}
 							width={Math.max(24, shell.contentWidth - 1)}
-							surfaces={shell.workspaceTabSurfaces}
+							tabs={shell.workspaceTabs}
 							counts={shell.workspaceTabCounts}
-							onSelect={shell.switchWorkspaceSurface}
+							onSelect={shell.selectWorkspaceTab}
 						/>
 					</box>
 					<Divider width={shell.contentWidth} junctions={shell.workspaceBottomDividerJunctions} />

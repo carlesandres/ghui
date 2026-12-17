@@ -13,6 +13,7 @@ export interface UseCommandHandoffsInput {
 	readonly loadPullRequestDiff: (pr: PullRequestItem, options?: { readonly force?: boolean; readonly includeComments?: boolean }) => void
 	readonly flashNotice: (message: string) => void
 	readonly switchViewTo: (view: PullRequestView) => void
+	readonly leaveCustomQueue: () => void
 	readonly openThemeModal: () => void
 	readonly openMergeModal: () => void
 	readonly openCommentsView: () => void
@@ -47,6 +48,7 @@ export const useCommandHandoffs = ({
 	loadPullRequestDiff,
 	flashNotice,
 	switchViewTo,
+	leaveCustomQueue,
 	openThemeModal,
 	openMergeModal,
 	openCommentsView,
@@ -101,5 +103,6 @@ export const useCommandHandoffs = ({
 	useEffect(() => registerHandoff("viewAuthored", () => switchViewTo({ _tag: "Queue", mode: "authored", repository: selectedRepository })), [selectedRepository, switchViewTo])
 	useEffect(() => registerHandoff("viewReview", () => switchViewTo({ _tag: "Queue", mode: "review", repository: selectedRepository })), [selectedRepository, switchViewTo])
 	useEffect(() => registerHandoff("viewAssigned", () => switchViewTo({ _tag: "Queue", mode: "assigned", repository: selectedRepository })), [selectedRepository, switchViewTo])
+	useEffect(() => registerHandoff("leaveCustomQueue", leaveCustomQueue), [leaveCustomQueue])
 	useEffect(() => registerHandoff("viewMentioned", () => switchViewTo({ _tag: "Queue", mode: "mentioned", repository: selectedRepository })), [selectedRepository, switchViewTo])
 }

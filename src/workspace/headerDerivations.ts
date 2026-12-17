@@ -8,29 +8,40 @@ export interface HeaderDerivations {
 	readonly breadcrumbSeparator: string
 	readonly breadcrumbSeparatorText: string
 	readonly headerRepoWidth: number
+	readonly headerQueueWidth: number
 }
 
 /**
  * Pure header/footer text math:
  *   - `@username` chip on the right,
  *   - the truncated notice string (or null),
- *   - the breadcrumb separator + repo slot widths used by `WorkspaceHeader`.
+ *   - the breadcrumb separator + repo and custom queue slot widths used by
+ *     `WorkspaceHeader` (HOME / owner/repo / queue name).
  */
 export const computeHeaderDerivations = (input: {
 	readonly username: string | null
 	readonly notice: string | null
 	readonly headerFooterWidth: number
 	readonly selectedRepository: string | null
+	readonly customQueueName?: string | null
 }): HeaderDerivations => {
-	const { username, notice, headerFooterWidth, selectedRepository } = input
+	const { username, notice, headerFooterWidth, selectedRepository, customQueueName = null } = input
 	const headerRight = username ? `@${username}` : ""
 	const headerLeftWidth = Math.max(0, headerFooterWidth - headerRight.length)
 	const footerNotice = notice ? fitCell(notice, headerFooterWidth) : null
 	const homeCrumb = "HOME"
 	const breadcrumbSeparator = "/"
 	const breadcrumbSeparatorText = ` ${breadcrumbSeparator} `
-	const headerRepoWidth = selectedRepository ? Math.max(0, headerLeftWidth - homeCrumb.length - breadcrumbSeparatorText.length) : 0
-	return { headerRight, headerLeftWidth, footerNotice, homeCrumb, breadcrumbSeparator, breadcrumbSeparatorText, headerRepoWidth }
+	const crumbsWidth = Math.max(0, headerLeftWidth - homeCrumb.length - breadcrumbSeparatorText.length)
+	// With a custom queue open the repository keeps its natural width and the
+	// queue name takes the rest; otherwise the last crumb takes it all.
+	const headerRepoWidth = !selectedRepository
+		? 0
+		: customQueueName === null
+			? crumbsWidth
+			: Math.min(selectedRepository.length, Math.max(0, crumbsWidth - breadcrumbSeparatorText.length))
+	const headerQueueWidth = customQueueName === null ? 0 : selectedRepository ? Math.max(0, crumbsWidth - headerRepoWidth - breadcrumbSeparatorText.length) : crumbsWidth
+	return { headerRight, headerLeftWidth, footerNotice, homeCrumb, breadcrumbSeparator, breadcrumbSeparatorText, headerRepoWidth, headerQueueWidth }
 }
 
 /**

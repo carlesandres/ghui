@@ -4,6 +4,7 @@ import * as AsyncResult from "effect/unstable/reactivity/AsyncResult"
 import { useContext, useEffect, useRef, useState } from "react"
 import type { AppCommand } from "../commands.js"
 import { parseRepositoryInput } from "../pullRequestViews.js"
+import { activeWorkspaceTabIndex, workspaceTabsFor } from "../workspaceTabs.js"
 
 import { colors } from "../ui/colors.js"
 import { workspaceSurfaceAtom } from "../workspace/atoms.js"
@@ -345,6 +346,9 @@ export const useAppShell = ({ systemThemeGeneration }: UseAppShellInput) => {
 	}
 
 	const workspaceTabSurfaces: readonly WorkspaceSurface[] = selectedRepository ? repositoryWorkspaceSurfaces : userWorkspaceSurfaces
+	const workspaceTabs = workspaceTabsFor(workspaceTabSurfaces, customQueues)
+	const activeWorkspaceTab = activeWorkspaceTabIndex(workspaceTabs, activeWorkspaceSurface, activeView)
+	const openCustomQueueName = activeWorkspaceSurface === "pullRequests" && activeView._tag === "CustomQueue" ? activeView.name : null
 	const repo = useRepoSurface({
 		pullRequests,
 		allIssues,
@@ -416,11 +420,12 @@ export const useAppShell = ({ systemThemeGeneration }: UseAppShellInput) => {
 		diffCommentThreads,
 	})
 	const getCurrentGroupIndex = (current: number) => groupIndexAt(groupStarts, current)
-	const { headerRight, headerLeftWidth, footerNotice, homeCrumb, breadcrumbSeparatorText, headerRepoWidth } = computeHeaderDerivations({
+	const { headerRight, headerLeftWidth, footerNotice, homeCrumb, breadcrumbSeparatorText, headerRepoWidth, headerQueueWidth } = computeHeaderDerivations({
 		username,
 		notice,
 		headerFooterWidth,
 		selectedRepository,
+		customQueueName: openCustomQueueName,
 	})
 	const { updatePullRequest, updateIssue, markPullRequestCompleted, restoreOptimisticPullRequest } = useItemMutations({
 		pullRequests,
@@ -430,36 +435,38 @@ export const useAppShell = ({ systemThemeGeneration }: UseAppShellInput) => {
 		setRecentlyCompletedPullRequests,
 	})
 
-	const { switchViewTo, switchQueueMode, switchWorkspaceSurface, cycleWorkspaceSurface, goUpWorkspaceScope } = useWorkspaceNavigation({
-		registry,
-		activeView,
-		activeViews,
-		currentQueueCacheKey,
-		selectedIndex,
-		setSelectedIndex,
-		setSelectedIssueIndex,
-		setQueueSelection,
-		setActiveView,
-		setActiveIssueView,
-		setDetailFullView,
-		setDiffFullView,
-		setCommentsViewActive,
-		setDiffCommentRangeStartIndex,
-		setFilterDraft,
-		setFilterMode,
-		setNotice,
-		cancelRefreshToast,
-		filterQuery,
-		filterMode,
-		setRecentlyCompletedPullRequests,
-		setActiveWorkspaceSurface,
-		activeWorkspaceSurface,
-		workspaceTabSurfaces,
-		selectedRepository,
-		refreshGenerationRef,
-		resetHydration,
-		resetLoadingMore,
-	})
+	const { switchViewTo, switchQueueMode, switchWorkspaceSurface, cycleWorkspaceSurface, selectWorkspaceTab, openCustomQueue, leaveCustomQueue, goUpWorkspaceScope } =
+		useWorkspaceNavigation({
+			registry,
+			activeView,
+			activeViews,
+			currentQueueCacheKey,
+			selectedIndex,
+			setSelectedIndex,
+			setSelectedIssueIndex,
+			setQueueSelection,
+			setActiveView,
+			setActiveIssueView,
+			setDetailFullView,
+			setDiffFullView,
+			setCommentsViewActive,
+			setDiffCommentRangeStartIndex,
+			setFilterDraft,
+			setFilterMode,
+			setNotice,
+			cancelRefreshToast,
+			filterQuery,
+			filterMode,
+			setRecentlyCompletedPullRequests,
+			setActiveWorkspaceSurface,
+			activeWorkspaceSurface,
+			workspaceTabSurfaces,
+			workspaceTabs,
+			selectedRepository,
+			refreshGenerationRef,
+			resetHydration,
+			resetLoadingMore,
+		})
 	const openSelectedRepository = () => {
 		if (!selectedRepositoryItem) return
 		switchViewTo({ _tag: "Repository", repository: selectedRepositoryItem.repository })
@@ -860,6 +867,7 @@ export const useAppShell = ({ systemThemeGeneration }: UseAppShellInput) => {
 		commandPalette,
 		selectedRepository,
 		switchViewTo,
+		openCustomQueue,
 		commentsViewActive,
 		diffFullView,
 		detailFullView,
@@ -888,6 +896,7 @@ export const useAppShell = ({ systemThemeGeneration }: UseAppShellInput) => {
 		loadPullRequestDiff,
 		flashNotice,
 		switchViewTo,
+		leaveCustomQueue,
 		openThemeModal,
 		openMergeModal,
 		openCommentsView,
@@ -977,7 +986,6 @@ export const useAppShell = ({ systemThemeGeneration }: UseAppShellInput) => {
 		mergeModal,
 		commandPaletteSelectedCommand: selectedCommand,
 		activeWorkspaceSurface,
-		workspaceTabSurfaces,
 		closeActiveModal,
 		confirmCloseModal,
 		confirmPullRequestStateChange,
@@ -1054,6 +1062,7 @@ export const useAppShell = ({ systemThemeGeneration }: UseAppShellInput) => {
 		switchQueueMode,
 		switchWorkspaceSurface,
 		cycleWorkspaceSurface,
+		selectWorkspaceTab,
 		scrollDetailPreviewBy,
 		scrollDetailPreviewTo,
 		stepSelected,
@@ -1093,7 +1102,8 @@ export const useAppShell = ({ systemThemeGeneration }: UseAppShellInput) => {
 		runsFullView,
 		commentsViewActive,
 		activeWorkspaceSurface,
-		workspaceTabSurfaces,
+		workspaceTabs,
+		pullRequestTab: activeWorkspaceTabIndex(workspaceTabs, "pullRequests", activeView),
 		selectedPullRequest,
 		selectedIssue,
 		selectedRepository,
@@ -1196,10 +1206,11 @@ export const useAppShell = ({ systemThemeGeneration }: UseAppShellInput) => {
 		headerFooterWidth,
 		headerRight,
 		showWorkspaceTabs,
-		workspaceTabSurfaces,
+		workspaceTabs,
+		activeWorkspaceTab,
 		workspaceTabCounts,
 		activeWorkspaceSurface,
-		switchWorkspaceSurface,
+		selectWorkspaceTab,
 		workspaceTopDividerJunctions,
 		workspaceBottomDividerJunctions,
 		preFooterDividerJunctions,
@@ -1207,7 +1218,18 @@ export const useAppShell = ({ systemThemeGeneration }: UseAppShellInput) => {
 		dividerJunctionAt,
 		layout,
 		derivations,
-		headerProps: { selectedRepository, homeCrumb, breadcrumbSeparatorText, headerLeftWidth, headerRepoWidth, homeCrumbHovered, setHomeCrumbHovered, goUpWorkspaceScope },
+		headerProps: {
+			selectedRepository,
+			customQueueName: openCustomQueueName,
+			homeCrumb,
+			breadcrumbSeparatorText,
+			headerLeftWidth,
+			headerRepoWidth,
+			headerQueueWidth,
+			homeCrumbHovered,
+			setHomeCrumbHovered,
+			goUpWorkspaceScope,
+		},
 		contentProps: {
 			showScrollbars,
 			activeWorkspaceSurface,

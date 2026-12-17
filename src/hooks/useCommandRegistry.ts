@@ -10,6 +10,7 @@ import type { PullRequestComment } from "../domain.js"
 import type { PullRequestView } from "../pullRequestViews.js"
 import { parseRepositoryInput } from "../pullRequestViews.js"
 import { customQueuesAtom } from "../ui/pullRequests/atoms.js"
+import type { CustomQueueConfig } from "../themeStore.js"
 
 interface CommandPaletteShape {
 	readonly query: string
@@ -21,6 +22,7 @@ export interface UseCommandRegistryInput {
 	readonly commandPalette: CommandPaletteShape
 	readonly selectedRepository: string | null
 	readonly switchViewTo: (view: PullRequestView) => void
+	readonly openCustomQueue: (queue: CustomQueueConfig) => void
 	readonly commentsViewActive: boolean
 	readonly diffFullView: boolean
 	readonly detailFullView: boolean
@@ -65,6 +67,7 @@ export const useCommandRegistry = ({
 	commandPalette,
 	selectedRepository,
 	switchViewTo,
+	openCustomQueue,
 	commentsViewActive,
 	diffFullView,
 	detailFullView,
@@ -159,7 +162,7 @@ export const useCommandRegistry = ({
 					scope: "View",
 					subtitle: selectedRepository ? `${query} in ${selectedRepository}` : query,
 					keywords: ["custom", "queue", "view", "filter"],
-					run: () => switchViewTo({ _tag: "CustomQueue", name, query, repository: selectedRepository }),
+					run: () => openCustomQueue({ name, query }),
 				}),
 			)
 		: []

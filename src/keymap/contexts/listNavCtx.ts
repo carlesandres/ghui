@@ -6,7 +6,6 @@ export interface BuildListNavCtxInput {
 	readonly visibleCount: number
 	readonly hasFilter: boolean
 	readonly activeSurface: WorkspaceSurface
-	readonly surfaces: readonly WorkspaceSurface[]
 	readonly canGoUpWorkspace: boolean
 	readonly canScrollDetailPreview: boolean
 	readonly runCommandById: (id: string) => void
@@ -18,6 +17,7 @@ export interface BuildListNavCtxInput {
 	readonly goUpWorkspace: () => void
 	readonly switchQueueMode: (delta: 1 | -1) => void
 	readonly switchWorkspaceSurface: (surface: WorkspaceSurface) => void
+	readonly selectWorkspaceTab: (index: number) => void
 	readonly cycleWorkspaceSurface: (delta: 1 | -1) => void
 	readonly scrollDetailPreviewBy: (delta: number) => void
 	readonly scrollDetailPreviewTo: (line: number) => void
@@ -36,7 +36,6 @@ export const buildListNavCtx = (input: BuildListNavCtxInput): ListNavCtx => ({
 	visibleCount: input.visibleCount,
 	hasFilter: input.hasFilter,
 	activeSurface: input.activeSurface,
-	surfaces: input.surfaces,
 	canGoUpWorkspace: input.canGoUpWorkspace,
 	canScrollDetailPreview: input.canScrollDetailPreview,
 	runCommandById: input.runCommandById,
@@ -48,6 +47,7 @@ export const buildListNavCtx = (input: BuildListNavCtxInput): ListNavCtx => ({
 	goUpWorkspace: input.goUpWorkspace,
 	switchQueueMode: input.switchQueueMode,
 	switchWorkspaceSurface: input.switchWorkspaceSurface,
+	selectWorkspaceTab: input.selectWorkspaceTab,
 	cycleWorkspaceSurface: input.cycleWorkspaceSurface,
 	scrollDetailPreviewBy: input.scrollDetailPreviewBy,
 	scrollDetailPreviewTo: input.scrollDetailPreviewTo,
