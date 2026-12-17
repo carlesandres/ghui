@@ -2,4 +2,4 @@
 "@kitlangton/ghui": minor
 ---
 
-Add custom queues: define `customQueues` in `config.json`, each a `name` and a GitHub search `query`, and open them from the filter modal (`f`) inside a repository or from the command palette ("Show custom queue: <name>") with or without one. Queries run with GitHub's advanced issue search, so `OR` and parentheses work; ghui adds `is:pr`/`is:issue`, `repo:` when a repository is selected, and open, non-archived, newest-first defaults unless the query sets them.
+Add custom queues: define `customQueues` in `config.json`, each a `name` and a GitHub search `query`, and each appears as its own tab after REPOS, PULL REQUESTS and ISSUES, with or without a repository selected. Switch to it like any other tab (`tab`/`shift-tab`, number keys, mouse, or "Show custom queue: <name>" in the command palette); the header shows the queue's name while it is open. Inside a repository they also appear in the filter modal (`f`). Queries run with GitHub's advanced issue search, so `OR` and parentheses work; ghui adds `is:pr`/`is:issue`, `repo:` when a repository is selected, and open, non-archived, newest-first defaults unless the query sets them.

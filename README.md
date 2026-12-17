@@ -105,7 +105,7 @@ Define PR and issue filters by GitHub search query:
 }
 ```
 
-Each entry requires a `name` and a `query` (a GitHub search string; `OR` and parentheses work). Open one with the command palette (`ctrl-p`, then "Show custom queue: <name>"), with or without a repository selected. Inside a repository they also appear in the filter modal (`f`).
+Each entry requires a `name` and a `query` (a GitHub search string; `OR` and parentheses work). Each custom queue gets its own tab after the built-in ones (REPOS, PULL REQUESTS, ISSUES), with or without a repository selected, and the header shows its name while it is open. Reach it like any other tab: `tab` / `shift-tab`, a number key when it is among the first three tabs, a mouse click, or the command palette (`ctrl-p`, then "Show custom queue: <name>"). Going back to PULL REQUESTS returns to the pull request view you had before. Inside a repository custom queues also appear in the filter modal (`f`).
 
 ghui runs the query with GitHub's advanced issue search and adds:
 
@@ -181,7 +181,8 @@ Requires the GitHub CLI (`gh`) the same as the rest of ghui; nothing extra to co
 - `k` / `j`: move selection
 - `gg` / `G`: jump to first or last pull request
 - `ctrl-u` / `ctrl-d`: page up or down
-- `tab` / `shift-tab`: switch PR queue
+- `tab` / `shift-tab`: switch tab (REPOS, PULL REQUESTS, ISSUES, then any custom queues)
+- `1` / `2` / `3`: jump to the first, second or third tab
 - `ctrl-p` / `cmd-k`: open the command palette
 - `/`: filter
 - `enter`: expand details; normal PR actions still work while details are expanded
