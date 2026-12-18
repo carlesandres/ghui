@@ -11,7 +11,7 @@ export interface AppFrame {
 }
 
 // Space-separated `keys` are pressed back to back (e.g. "4 j" for a vim count):
-// "tab", "shift+tab", "return", "down", "ctrl+p" or a printable key. The step is
+// "tab", "shift+tab", "return", "escape", "down", "ctrl+p" or a printable key. The step is
 // done once the given active tab and screen pattern are showing, or, when
 // neither is given, once the screen changes. `nothingHappens` instead waits out
 // the key sequence timeout, for keys that must have no effect.

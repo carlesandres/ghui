@@ -129,4 +129,22 @@ describe("custom queue tabs in the app", () => {
 		expect(counted!.screen).not.toBe(start!.screen)
 		expect(counted).toMatchObject({ header: start!.header, tabs: start!.tabs, active: "PULL REQUESTS" })
 	}, 60_000)
+
+	test("ISSUES shows the plain repository issues after a custom queue tab, until the filter modal picks a queue there", async () => {
+		const [, , , , plain, , , , picked, , , pulls] = await probe(queues, [
+			...openRepository,
+			{ keys: "3", active: "Bots" },
+			{ keys: "g i", active: "ISSUES" },
+			{ keys: "f", screen: "Filter Issues[^]*› all" },
+			{ keys: "down", screen: "› author:@me" },
+			{ keys: "down", screen: "› Bots" },
+			{ keys: "return", active: "ISSUES" },
+			{ keys: "f", screen: "Filter Issues[^]*› Bots" },
+			{ keys: "escape", screen: "^(?![^]*Filter Issues)" },
+			{ keys: "g p", active: "PULL REQUESTS" },
+		])
+		expect(plain!.active).toBe("ISSUES")
+		expect(picked!.header).toBe("HOME / mock-org/repo-0  @kitlangton")
+		expect(pulls!.header).toBe("HOME / mock-org/repo-0  @kitlangton")
+	}, 60_000)
 })

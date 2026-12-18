@@ -89,15 +89,20 @@ export const useFilterModal = ({
 		devLog("applySelectedFilter", { option, surface: filterModal.surface, selectedRepository, activeView, activeIssueView })
 		if (!option || !selectedRepository) return
 
-		if (option.customQueue) {
-			const { name, query } = option.customQueue
-			switchViewTo({ _tag: "CustomQueue", name, query, repository: selectedRepository })
-			// Issue view is synced automatically via issueViewForPullRequestView in switchViewTo.
-		} else if (filterModal.surface === "pullRequests") {
-			switchViewTo(option.value === "mine" ? { _tag: "Queue", mode: "authored", repository: selectedRepository } : { _tag: "Repository", repository: selectedRepository })
+		if (filterModal.surface === "pullRequests") {
+			switchViewTo(
+				option.customQueue
+					? { _tag: "CustomQueue", ...option.customQueue, repository: selectedRepository }
+					: option.value === "mine"
+						? { _tag: "Queue", mode: "authored", repository: selectedRepository }
+						: { _tag: "Repository", repository: selectedRepository },
+			)
 		} else if (filterModal.surface === "issues") {
-			const nextView: IssueView =
-				option.value === "mine" ? { _tag: "Queue", mode: "authored", repository: selectedRepository } : { _tag: "Repository", repository: selectedRepository }
+			const nextView: IssueView = option.customQueue
+				? { _tag: "CustomQueue", ...option.customQueue, repository: selectedRepository }
+				: option.value === "mine"
+					? { _tag: "Queue", mode: "authored", repository: selectedRepository }
+					: { _tag: "Repository", repository: selectedRepository }
 			if (!issueViewEquals(nextView, activeIssueView)) {
 				bumpRefreshGeneration()
 				setSelectedIssueIndex(0)

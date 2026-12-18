@@ -52,33 +52,38 @@ export const probeApp = async (steps: readonly AppStep[], width: number): Promis
 		throw new Error(`Timed out waiting for ${description}:\n${setup.captureCharFrame()}`)
 	}
 
-	const frames = [await waitFor("the app to load", () => /PULL REQUESTS [1-9]/.test(setup.captureCharFrame()), 20_000)]
-	for (const step of steps) {
-		const before = setup.captureCharFrame()
-		let sequenceTimedOut = false
-		act(() => {
-			for (const key of step.keys.split(" ")) {
-				if (key === "tab") setup.mockInput.pressTab()
-				else if (key === "shift+tab") setup.mockInput.pressTab({ shift: true })
-				else if (key === "return") setup.mockInput.pressEnter()
-				else if (key === "down") setup.mockInput.pressArrow("down")
-				else if (key === "ctrl+p") setup.mockInput.pressKey("p", { ctrl: true })
-				else setup.mockInput.pressKey(key)
+	try {
+		const frames = [await waitFor("the app to load", () => /PULL REQUESTS [1-9]/.test(setup.captureCharFrame()), 20_000)]
+		for (const step of steps) {
+			const before = setup.captureCharFrame()
+			let sequenceTimedOut = false
+			act(() => {
+				for (const key of step.keys.split(" ")) {
+					if (key === "tab") setup.mockInput.pressTab()
+					else if (key === "shift+tab") setup.mockInput.pressTab({ shift: true })
+					else if (key === "return") setup.mockInput.pressEnter()
+					else if (key === "escape") setup.mockInput.pressEscape()
+					else if (key === "down") setup.mockInput.pressArrow("down")
+					else if (key === "ctrl+p") setup.mockInput.pressKey("p", { ctrl: true })
+					else setup.mockInput.pressKey(key)
+				}
+				// Armed after the keymap's own timer with the same delay, so it fires
+				// after it however slow the machine is.
+				if (step.nothingHappens) setTimeout(() => (sequenceTimedOut = true), sequenceTimeoutMs)
+			})
+			const condition = () => {
+				if (step.nothingHappens) return sequenceTimedOut
+				const current = frame()
+				if (step.active !== undefined && current.active !== step.active) return false
+				if (step.screen !== undefined && !new RegExp(step.screen).test(current.screen)) return false
+				return step.active !== undefined || step.screen !== undefined || current.screen !== before
 			}
-			// Armed after the keymap's own timer with the same delay, so it fires
-			// after it however slow the machine is.
-			if (step.nothingHappens) setTimeout(() => (sequenceTimedOut = true), sequenceTimeoutMs)
-		})
-		const condition = () => {
-			if (step.nothingHappens) return sequenceTimedOut
-			const current = frame()
-			if (step.active !== undefined && current.active !== step.active) return false
-			if (step.screen !== undefined && !new RegExp(step.screen).test(current.screen)) return false
-			return step.active !== undefined || step.screen !== undefined || current.screen !== before
+			frames.push(await waitFor(`step ${JSON.stringify(step)}`, condition, stepTimeoutMs))
 		}
-		frames.push(await waitFor(`step ${JSON.stringify(step)}`, condition, stepTimeoutMs))
+		return frames
+	} finally {
+		// Also on failure, or the live renderer would keep the process from exiting.
+		act(() => root.unmount())
+		setup.renderer.destroy()
 	}
-	act(() => root.unmount())
-	setup.renderer.destroy()
-	return frames
 }

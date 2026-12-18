@@ -44,11 +44,9 @@ describe("issueViewForPullRequestView", () => {
 		})
 	})
 
-	test("CustomQueue with a repository → matching CustomQueue issue view", () => {
+	test("CustomQueue with a repository → Repository issue view (same repo), without the queue's query", () => {
 		expect(issueViewForPullRequestView({ _tag: "CustomQueue", name: "bots", query: "author:app/dependabot", repository: "owner/name" })).toEqual({
-			_tag: "CustomQueue",
-			name: "bots",
-			query: "author:app/dependabot",
+			_tag: "Repository",
 			repository: "owner/name",
 		})
 	})
