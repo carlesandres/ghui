@@ -1,11 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { mkdtemp, rm, writeFile } from "node:fs/promises"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
 import { computeHeaderDerivations } from "../src/workspace/headerDerivations.ts"
 import { repositoryWorkspaceSurfaces, userWorkspaceSurfaces } from "../src/workspaceSurfaces.ts"
 import { activeWorkspaceTabIndex, nextWorkspaceTabIndex, workspaceTabKey, workspaceTabLabel, workspaceTabsFor } from "../src/workspaceTabs.ts"
-import { runIsolatedProbe } from "./isolatedProbe.ts"
+import { type AppStep, runAppProbe } from "./runAppProbe.ts"
 
 const queues = [
 	{ name: "Bots", query: "author:app/dependabot" },
@@ -69,78 +66,67 @@ describe("header with a custom queue open", () => {
 	})
 })
 
-type Frame = { readonly header: string; readonly tabs: string; readonly active: string }
+const probe = (customQueues: readonly { name: string; query: string }[], steps: readonly AppStep[]) => runAppProbe({ customQueues }, steps)
 
-const probe = async (customQueues: readonly { name: string; query: string }[] | null, keys: readonly string[]): Promise<readonly Frame[]> => {
-	const configDir = await mkdtemp(join(tmpdir(), "ghui-custom-tabs-"))
-	try {
-		await writeFile(join(configDir, "config.json"), JSON.stringify(customQueues === null ? {} : { customQueues }))
-		const stdout = await runIsolatedProbe(
-			`
-				import { probeCustomQueueTabs } from "./test/customQueueTabsProbe.tsx"
-				console.log(JSON.stringify(await probeCustomQueueTabs(${JSON.stringify(keys.map((key) => ({ key })))})))
-			`,
-			{
-				GHUI_CONFIG_DIR: configDir,
-				GHUI_MOCK_PR_COUNT: "12",
-				GHUI_MOCK_REPO_COUNT: "3",
-				GHUI_MOCK_FIXTURE_PATH: join(configDir, "no-fixture.json"),
-				GHUI_MOCK_WORKSPACE_PREFERENCES_PATH: "off",
-			},
-		)
-		return (JSON.parse(stdout.split("\n").at(-1)!) as Frame[]).map((frame) => ({ ...frame, header: frame.header.replace(/ {2,}/g, "  ") }))
-	} finally {
-		await rm(configDir, { recursive: true, force: true })
-	}
-}
+// shift+tab → REPOS, return → open the first repository.
+const openRepository: readonly AppStep[] = [
+	{ keys: "shift+tab", active: "REPOS" },
+	{ keys: "return", active: "PULL REQUESTS", screen: "HOME / mock-org/repo-0" },
+]
 
 describe("custom queue tabs in the app", () => {
 	test("without custom queues the tab row and header are the built-in ones", async () => {
-		const [start, next] = await probe(null, ["tab"])
-		expect(start).toEqual({ header: "HOME  @kitlangton", tabs: "REPOS 3 │ PULL REQUESTS 12 │ ISSUES 4 │", active: "PULL REQUESTS" })
-		expect(next!.active).toBe("ISSUES")
+		const [start] = await runAppProbe({}, [{ keys: "tab", active: "ISSUES" }])
+		expect(start).toMatchObject({ header: "HOME  @kitlangton", tabs: "REPOS 3 │ PULL REQUESTS 12 │ ISSUES 4 │", active: "PULL REQUESTS" })
 	}, 60_000)
 
 	test("tab and shift+tab reach custom tabs with no repository selected", async () => {
-		const [start, issues, bots, bugs, wrapped, back] = await probe(queues, ["tab", "tab", "tab", "tab", "shift+tab"])
-		expect(start).toEqual({ header: "HOME  @kitlangton", tabs: "REPOS 3 │ PULL REQUESTS 12 │ ISSUES 4 │ Bots │ Bugs │", active: "PULL REQUESTS" })
-		expect(issues!.active).toBe("ISSUES")
-		expect(bots).toMatchObject({ header: "HOME / Bots  @kitlangton", active: "Bots" })
+		const [start, , bots, bugs, wrapped, back] = await probe(queues, [
+			{ keys: "tab", active: "ISSUES" },
+			{ keys: "tab", active: "Bots" },
+			{ keys: "tab", active: "Bugs" },
+			{ keys: "tab", active: "REPOS" },
+			{ keys: "shift+tab", active: "Bugs" },
+		])
+		expect(start).toMatchObject({ header: "HOME  @kitlangton", tabs: "REPOS 3 │ PULL REQUESTS 12 │ ISSUES 4 │ Bots │ Bugs │", active: "PULL REQUESTS" })
+		expect(bots!.header).toBe("HOME / Bots  @kitlangton")
 		// The pull request count follows the list onto the custom tab.
 		expect(bots!.tabs).toMatch(/^REPOS 3 │ PULL REQUESTS │ ISSUES 4 │ Bots \d+ │ Bugs │$/)
-		expect(bugs).toMatchObject({ header: "HOME / Bugs  @kitlangton", active: "Bugs" })
-		expect(wrapped).toMatchObject({ header: "HOME  @kitlangton", active: "REPOS" })
-		expect(back).toMatchObject({ header: "HOME / Bugs  @kitlangton", active: "Bugs" })
+		expect(bugs!.header).toBe("HOME / Bugs  @kitlangton")
+		expect(wrapped!.header).toBe("HOME  @kitlangton")
+		expect(back!.header).toBe("HOME / Bugs  @kitlangton")
 	}, 60_000)
 
 	test("number keys pick tabs by position, and PULL REQUESTS leaves the custom queue", async () => {
-		// shift+tab → REPOS, return → open the first repository.
-		const frames = await probe(queues, ["shift+tab", "return", "3", "1"])
-		const [, , repo, bots, pulls] = frames
-		expect(repo).toMatchObject({ header: "HOME / mock-org/repo-0  @kitlangton", active: "PULL REQUESTS" })
+		const [, , repo, bots, pulls] = await probe(queues, [...openRepository, { keys: "3", active: "Bots" }, { keys: "1", active: "PULL REQUESTS" }])
+		expect(repo!.header).toBe("HOME / mock-org/repo-0  @kitlangton")
 		expect(repo!.tabs).toMatch(/^PULL REQUESTS \d+ │ ISSUES \d+ │ Bots │ Bugs │$/)
-		expect(bots).toMatchObject({ header: "HOME / mock-org/repo-0 / Bots  @kitlangton", active: "Bots" })
-		expect(pulls).toMatchObject({ header: "HOME / mock-org/repo-0  @kitlangton", active: "PULL REQUESTS" })
+		expect(bots!.header).toBe("HOME / mock-org/repo-0 / Bots  @kitlangton")
+		expect(pulls!.header).toBe("HOME / mock-org/repo-0  @kitlangton")
 		expect(pulls!.tabs).toBe(repo!.tabs)
 	}, 60_000)
 
 	test("4 and 5 open the custom tabs with no repository selected, and 6 does nothing", async () => {
-		const [, bots, bugs, nothing] = await probe(queues, ["4", "5", "6"])
-		expect(bots).toMatchObject({ header: "HOME / Bots  @kitlangton", active: "Bots" })
-		expect(bugs).toMatchObject({ header: "HOME / Bugs  @kitlangton", active: "Bugs" })
-		expect(nothing).toEqual(bugs)
+		const [, bots, bugs, nothing] = await probe(queues, [
+			{ keys: "4", active: "Bots" },
+			{ keys: "5", active: "Bugs" },
+			{ keys: "6", nothingHappens: true },
+		])
+		expect(bots!.header).toBe("HOME / Bots  @kitlangton")
+		expect(bugs!.header).toBe("HOME / Bugs  @kitlangton")
+		expect(nothing).toEqual(bugs!)
 	}, 60_000)
 
 	test("inside a repository the custom tabs move down one position", async () => {
-		const [, , repo, bugs, nothing] = await probe(queues, ["shift+tab", "return", "4", "5"])
-		expect(repo!.active).toBe("PULL REQUESTS")
-		expect(bugs).toMatchObject({ header: "HOME / mock-org/repo-0 / Bugs  @kitlangton", active: "Bugs" })
-		expect(nothing).toEqual(bugs)
+		const [, , , bugs, nothing] = await probe(queues, [...openRepository, { keys: "4", active: "Bugs" }, { keys: "5", nothingHappens: true }])
+		expect(bugs!.header).toBe("HOME / mock-org/repo-0 / Bugs  @kitlangton")
+		expect(nothing).toEqual(bugs!)
 	}, 60_000)
 
 	test("a digit followed by j is still a vim count, not a tab switch", async () => {
-		const [start, counted, later] = await probe(queues, ["4 j", "6"])
-		expect(counted).toEqual(start)
-		expect(later).toEqual(start)
+		// The detail pane follows the selection, so a move changes the screen.
+		const [start, counted] = await probe(queues, [{ keys: "4 j" }])
+		expect(counted!.screen).not.toBe(start!.screen)
+		expect(counted).toMatchObject({ header: start!.header, tabs: start!.tabs, active: "PULL REQUESTS" })
 	}, 60_000)
 })
