@@ -24,17 +24,16 @@ export interface CustomQueueConfig {
 	readonly query: string
 }
 
+// Blank entries are dropped: an empty query would search all of GitHub.
 const parseCustomQueues = (value: unknown): readonly CustomQueueConfig[] => {
 	if (!Array.isArray(value)) return []
-	return value.filter(
-		(item): item is CustomQueueConfig =>
-			!!item &&
-			typeof item === "object" &&
-			typeof (item as Record<string, unknown>).name === "string" &&
-			((item as Record<string, unknown>).name as string).length > 0 &&
-			typeof (item as Record<string, unknown>).query === "string" &&
-			((item as Record<string, unknown>).query as string).length > 0,
-	)
+	return value.flatMap((item: unknown) => {
+		if (!item || typeof item !== "object") return []
+		const { name, query } = item as Record<string, unknown>
+		if (typeof name !== "string" || typeof query !== "string") return []
+		const queue = { name: name.trim(), query: query.trim() }
+		return queue.name.length > 0 && queue.query.length > 0 ? [queue] : []
+	})
 }
 
 const configDirectory = () => {

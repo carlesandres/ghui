@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Effect } from "effect"
-import { loadStoredEditorConfig, loadStoredShowScrollbars, loadStoredSystemThemeAutoReload } from "../src/themeStore.js"
+import { loadStoredCustomQueues, loadStoredEditorConfig, loadStoredShowScrollbars, loadStoredSystemThemeAutoReload } from "../src/themeStore.js"
 
 const originalConfigDir = process.env.GHUI_CONFIG_DIR
 const tempDirs: string[] = []
@@ -109,5 +109,31 @@ describe("loadStoredEditorConfig", () => {
 		await useTempConfig('{"repoPaths":"nope"}')
 
 		expect((await loadEditorConfig()).repoPaths).toEqual({})
+	})
+})
+
+describe("loadStoredCustomQueues", () => {
+	const loadCustomQueues = () => Effect.runPromise(loadStoredCustomQueues)
+
+	test("defaults to none", async () => {
+		await useTempConfig()
+		expect(await loadCustomQueues()).toEqual([])
+	})
+
+	test("trims names and queries, and drops entries that are blank or incomplete", async () => {
+		await useTempConfig(
+			JSON.stringify({
+				customQueues: [
+					{ name: "   ", query: "   " },
+					{ name: "Blank query", query: " \t" },
+					{ name: " ", query: "label:bug" },
+					{ name: "No query" },
+					{ name: 1, query: "label:bug" },
+					null,
+					{ name: "  Bugs ", query: " label:bug  " },
+				],
+			}),
+		)
+		expect(await loadCustomQueues()).toEqual([{ name: "Bugs", query: "label:bug" }])
 	})
 })
