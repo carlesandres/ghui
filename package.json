@@ -74,6 +74,11 @@
 		"@types/react": "19.2.17",
 		"oxfmt": "0.56.0",
 		"oxlint": "1.71.0",
+		"tuistory": "0.12.0",
 		"typescript": "6.0.3"
+	},
+	"overrides": {
+		"@hono/node-server": "^2.1.6",
+		"zod": "^4.6.6"
 	}
 }
