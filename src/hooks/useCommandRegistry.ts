@@ -10,7 +10,6 @@ import type { PullRequestComment } from "../domain.js"
 import type { PullRequestView } from "../pullRequestViews.js"
 import { parseRepositoryInput } from "../pullRequestViews.js"
 import { customQueuesAtom } from "../ui/pullRequests/atoms.js"
-import type { CustomQueueConfig } from "../themeStore.js"
 
 interface CommandPaletteShape {
 	readonly query: string
@@ -22,7 +21,7 @@ export interface UseCommandRegistryInput {
 	readonly commandPalette: CommandPaletteShape
 	readonly selectedRepository: string | null
 	readonly switchViewTo: (view: PullRequestView) => void
-	readonly openCustomQueue: (queue: CustomQueueConfig) => void
+	readonly openCustomQueue: (position: number) => void
 	readonly commentsViewActive: boolean
 	readonly diffFullView: boolean
 	readonly detailFullView: boolean
@@ -155,14 +154,14 @@ export const useCommandRegistry = ({
 	// One palette entry per configured custom queue. Unlike the filter modal,
 	// these work with no repository selected (the search then spans GitHub).
 	const customQueueCommands: readonly AppCommand[] = commandPaletteActive
-		? customQueues.map(({ name, query }) =>
+		? customQueues.map(({ name, query }, position) =>
 				defineCommand({
-					id: `view.custom-queue:${name}`,
+					id: `view.custom-queue:${position}`,
 					title: `Show custom queue: ${name}`,
 					scope: "View",
 					subtitle: selectedRepository ? `${query} in ${selectedRepository}` : query,
 					keywords: ["custom", "queue", "view", "filter"],
-					run: () => openCustomQueue({ name, query }),
+					run: () => openCustomQueue(position),
 				}),
 			)
 		: []

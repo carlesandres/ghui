@@ -6,11 +6,13 @@ import { workspaceSurfaceLabels, type WorkspaceSurface } from "./workspaceSurfac
 // custom queue. A custom queue tab is the pull request surface showing that
 // queue's view, so it needs no surface of its own; the PULL REQUESTS tab is
 // active only while the pull request surface shows a built-in view.
-export type WorkspaceTab = { readonly _tag: "Surface"; readonly surface: WorkspaceSurface } | { readonly _tag: "CustomQueue"; readonly name: string; readonly query: string }
+export type WorkspaceTab =
+	| { readonly _tag: "Surface"; readonly surface: WorkspaceSurface }
+	| { readonly _tag: "CustomQueue"; readonly position: number; readonly name: string; readonly query: string }
 
 export const workspaceTabsFor = (surfaces: readonly WorkspaceSurface[], customQueues: readonly CustomQueueConfig[] = []): readonly WorkspaceTab[] => [
 	...surfaces.map((surface) => ({ _tag: "Surface" as const, surface })),
-	...customQueues.map(({ name, query }) => ({ _tag: "CustomQueue" as const, name, query })),
+	...customQueues.map(({ name, query }, position) => ({ _tag: "CustomQueue" as const, position, name, query })),
 ]
 
 // Surface tabs keep their surface name as key, so counts and React keys for
@@ -22,7 +24,7 @@ export const workspaceTabLabel = (tab: WorkspaceTab): string => (tab._tag === "S
 
 export const activeWorkspaceTabIndex = (tabs: readonly WorkspaceTab[], surface: WorkspaceSurface, view: PullRequestView): number => {
 	if (surface === "pullRequests" && view._tag === "CustomQueue") {
-		const index = tabs.findIndex((tab) => tab._tag === "CustomQueue" && tab.query === view.query)
+		const index = tabs.findIndex((tab) => tab._tag === "CustomQueue" && tab.position === view.position)
 		if (index >= 0) return index
 	}
 	return tabs.findIndex((tab) => tab._tag === "Surface" && tab.surface === surface)

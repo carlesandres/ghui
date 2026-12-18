@@ -94,6 +94,21 @@ describe("CacheService", () => {
 		expect(cached?.hasNextPage).toBe(true)
 	})
 
+	test("a custom queue's snapshot is found after the queue moves in the config", async () => {
+		const filename = await tempCachePath()
+		const queue = (position: number): PullRequestView => ({ _tag: "CustomQueue", position, name: "Bugs", query: "label:bug", repository: null })
+		const cached = await runCache(
+			filename,
+			Effect.gen(function* () {
+				const cache = yield* CacheService
+				yield* cache.writeQueue("alice", { ...load([pullRequest(1)]), view: queue(0) })
+				return yield* cache.readQueue("alice", queue(2))
+			}),
+		)
+		expect(cached?.view).toEqual(queue(2))
+		expect(cached?.data.map((item) => item.number)).toEqual([1])
+	})
+
 	test("scopes user queues by viewer", async () => {
 		const filename = await tempCachePath()
 		await runCache(

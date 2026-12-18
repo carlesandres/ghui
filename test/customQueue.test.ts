@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test"
 import { itemQueryCacheKeyHasRepository, searchQualifier } from "../src/item.ts"
 import { trimItemLoadCache } from "../src/item/load.ts"
-import { issueViewCacheKey } from "../src/issueViews.ts"
-import { activePullRequestViews, viewCacheKey, viewToListInput, type PullRequestView } from "../src/pullRequestViews.ts"
+import { issueViewCacheKey, issueViewEquals } from "../src/issueViews.ts"
+import { activePullRequestViews, nextView, viewCacheKey, viewEquals, viewToListInput, type PullRequestView } from "../src/pullRequestViews.ts"
+import { buildFilterOptions } from "../src/ui/modals/FilterModal.tsx"
 
-const customQueue = (query: string, repository: string | null): PullRequestView => ({ _tag: "CustomQueue", name: "Mine + bots", query, repository })
+const customQueue = (query: string, repository: string | null): PullRequestView => ({ _tag: "CustomQueue", position: 0, name: "Mine + bots", query, repository })
 const queryFor = (view: PullRequestView) => searchQualifier(viewToListInput(view, null, 50))
 
 describe("custom queue search query", () => {
@@ -44,12 +45,27 @@ describe("custom queue views", () => {
 
 	test("are listed with no repository selected", () => {
 		const views = activePullRequestViews({ _tag: "Queue", mode: "authored", repository: null }, queues)
-		expect(views.at(-1)).toEqual({ _tag: "CustomQueue", name: "Mine + bots", query: "is:pr user:octocat", repository: null })
+		expect(views.at(-1)).toEqual({ _tag: "CustomQueue", position: 0, name: "Mine + bots", query: "is:pr user:octocat", repository: null })
 	})
 
 	test("are listed and scoped with a repository selected", () => {
 		const views = activePullRequestViews({ _tag: "Repository", repository: "owner/name" }, queues)
-		expect(views.at(-1)).toEqual({ _tag: "CustomQueue", name: "Mine + bots", query: "is:pr user:octocat", repository: "owner/name" })
+		expect(views.at(-1)).toEqual({ _tag: "CustomQueue", position: 0, name: "Mine + bots", query: "is:pr user:octocat", repository: "owner/name" })
+	})
+
+	test("queues that share a name or a query are still different views", () => {
+		const repeated = [
+			{ name: "Dup", query: "label:bug" },
+			{ name: "Dup", query: "label:docs" },
+			{ name: "Other", query: "label:bug" },
+			{ name: "Dup", query: "label:bug" },
+		]
+		const views = activePullRequestViews({ _tag: "Repository", repository: "owner/name" }, repeated).filter((view) => view._tag === "CustomQueue")
+		expect(views.map((left) => views.filter((right) => viewEquals(left, right)).length)).toEqual([1, 1, 1, 1])
+		expect(views.map((left) => views.filter((right) => issueViewEquals(left, right)).length)).toEqual([1, 1, 1, 1])
+		expect(nextView(views[2]!, views, 1)).toBe(views[3]!)
+		const values = buildFilterOptions(repeated).map((option) => option.value)
+		expect(new Set(values).size).toBe(values.length)
 	})
 
 	test("cache keys use _ for no repository and don't collide", () => {
@@ -64,7 +80,7 @@ describe("custom queue views", () => {
 			viewCacheKey(customQueue("is:pr user:other", null)),
 			viewCacheKey({ _tag: "Queue", mode: "authored", repository: null }),
 			viewCacheKey({ _tag: "Repository", repository: "owner/name" }),
-			issueViewCacheKey({ _tag: "CustomQueue", name: "x", query: "is:pr user:octocat", repository: null }),
+			issueViewCacheKey({ _tag: "CustomQueue", position: 0, name: "x", query: "is:pr user:octocat", repository: null }),
 		]
 		expect(new Set(keys).size).toBe(keys.length)
 	})

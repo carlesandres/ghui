@@ -29,11 +29,11 @@ describe("workspace tab list", () => {
 	test("the open custom queue's tab is active, not PULL REQUESTS", () => {
 		const tabs = workspaceTabsFor(userWorkspaceSurfaces, queues)
 		expect(activeWorkspaceTabIndex(tabs, "pullRequests", { _tag: "Queue", mode: "authored", repository: null })).toBe(1)
-		expect(activeWorkspaceTabIndex(tabs, "pullRequests", { _tag: "CustomQueue", name: "Bugs", query: "label:bug", repository: null })).toBe(4)
+		expect(activeWorkspaceTabIndex(tabs, "pullRequests", { _tag: "CustomQueue", position: 1, name: "Bugs", query: "label:bug", repository: null })).toBe(4)
 		// Another surface keeps its own tab even while the pull request view is a custom queue.
-		expect(activeWorkspaceTabIndex(tabs, "issues", { _tag: "CustomQueue", name: "Bugs", query: "label:bug", repository: null })).toBe(2)
+		expect(activeWorkspaceTabIndex(tabs, "issues", { _tag: "CustomQueue", position: 1, name: "Bugs", query: "label:bug", repository: null })).toBe(2)
 		// A custom view no longer in the config falls back to PULL REQUESTS.
-		expect(activeWorkspaceTabIndex(tabs, "pullRequests", { _tag: "CustomQueue", name: "Gone", query: "is:draft", repository: null })).toBe(1)
+		expect(activeWorkspaceTabIndex(tabs, "pullRequests", { _tag: "CustomQueue", position: 2, name: "Gone", query: "is:draft", repository: null })).toBe(1)
 	})
 
 	test("cycling wraps around the whole tab row", () => {
@@ -146,5 +146,38 @@ describe("custom queue tabs in the app", () => {
 		expect(plain!.active).toBe("ISSUES")
 		expect(picked!.header).toBe("HOME / mock-org/repo-0  @kitlangton")
 		expect(pulls!.header).toBe("HOME / mock-org/repo-0  @kitlangton")
+	}, 60_000)
+
+	test("queues that share a name or a query each open and highlight their own tab", async () => {
+		const repeated = [
+			{ name: "Dup", query: "label:bug" },
+			{ name: "Dup", query: "label:docs" },
+			{ name: "Other", query: "label:bug" },
+			{ name: "Dup", query: "label:bug" },
+		]
+		// The count sits on the open tab, which tells tabs with one name apart.
+		const tabRow = (open: number) => `ISSUES \\d+ │ ${repeated.map(({ name }, index) => (index === open ? `${name} \\d+` : name)).join(" │ ")} │`
+		await probe(repeated, [
+			{ keys: "4", active: "Dup", screen: tabRow(0) },
+			{ keys: "tab", active: "Dup", screen: tabRow(1) },
+			{ keys: "tab", active: "Other", screen: tabRow(2) },
+			{ keys: "tab", active: "Dup", screen: tabRow(3) },
+			{ keys: "tab", active: "REPOS" },
+			{ keys: "6", active: "Other", screen: tabRow(2) },
+			{ keys: "4", active: "Dup", screen: tabRow(0) },
+			// The palette lists the three queues named Dup in config order.
+			{ keys: "ctrl+p", screen: "Show custom queue" },
+			{ keys: "D u p", screen: "Dup[^]*Dup[^]*Dup[^]*Dup" },
+			{ keys: "down" },
+			{ keys: "return", active: "Dup", screen: tabRow(1) },
+		])
+	}, 60_000)
+
+	test("the filter modal tells queues with one name apart", async () => {
+		const repeated = [
+			{ name: "Dup", query: "label:bug" },
+			{ name: "Dup", query: "label:docs" },
+		]
+		await probe(repeated, [...openRepository, { keys: "4", screen: "│ Dup │ Dup \\d+ │" }, { keys: "f", screen: "› Dup label:docs" }])
 	}, 60_000)
 })

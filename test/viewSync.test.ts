@@ -45,14 +45,14 @@ describe("issueViewForPullRequestView", () => {
 	})
 
 	test("CustomQueue with a repository → Repository issue view (same repo), without the queue's query", () => {
-		expect(issueViewForPullRequestView({ _tag: "CustomQueue", name: "bots", query: "author:app/dependabot", repository: "owner/name" })).toEqual({
+		expect(issueViewForPullRequestView({ _tag: "CustomQueue", position: 0, name: "bots", query: "author:app/dependabot", repository: "owner/name" })).toEqual({
 			_tag: "Repository",
 			repository: "owner/name",
 		})
 	})
 
 	test("CustomQueue without a repository → global authored issue queue", () => {
-		expect(issueViewForPullRequestView({ _tag: "CustomQueue", name: "bots", query: "is:pr user:me", repository: null })).toEqual({
+		expect(issueViewForPullRequestView({ _tag: "CustomQueue", position: 0, name: "bots", query: "is:pr user:me", repository: null })).toEqual({
 			_tag: "Queue",
 			mode: "authored",
 			repository: null,

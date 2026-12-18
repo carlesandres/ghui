@@ -8,7 +8,7 @@ export interface FilterOption {
 	readonly label: string
 	readonly value: ScopeFilter | string
 	readonly description: string
-	readonly customQueue?: { readonly name: string; readonly query: string }
+	readonly customQueue?: { readonly position: number; readonly name: string; readonly query: string }
 }
 
 const builtInFilterOptions: readonly FilterOption[] = [
@@ -18,11 +18,11 @@ const builtInFilterOptions: readonly FilterOption[] = [
 
 export const buildFilterOptions = (customQueues: readonly { readonly name: string; readonly query: string }[]): readonly FilterOption[] => [
 	...builtInFilterOptions,
-	...customQueues.map(({ name, query }) => ({
+	...customQueues.map(({ name, query }, position) => ({
 		label: name,
-		value: `custom:${name}`,
+		value: `custom:${position}`,
 		description: query,
-		customQueue: { name, query },
+		customQueue: { position, name, query },
 	})),
 ]
 

@@ -17,10 +17,10 @@ import {
 	type RepositoryDetails,
 } from "../domain.js"
 import type { IssueLoad } from "../issueLoad.js"
-import { type IssueView, issueViewCacheKey } from "../issueViews.js"
+import { type CachedIssueView, type IssueView, issueViewCacheKey } from "../issueViews.js"
 import { mergeCachedDetails } from "../pullRequestCache.js"
 import type { PullRequestLoad } from "../pullRequestLoad.js"
-import { type PullRequestView, viewCacheKey } from "../pullRequestViews.js"
+import { type CachedPullRequestView, type PullRequestView, viewCacheKey } from "../pullRequestViews.js"
 import { makeWorkspacePreferences, WorkspacePreferences, type ViewerId, type WorkspacePreferencesInput } from "../workspacePreferences.js"
 
 export interface PullRequestCacheKey {
@@ -312,7 +312,7 @@ const decodePullRequestJson = (json: string): Effect.Effect<PullRequestItem, Cac
 		return pullRequest
 	})
 
-const decodePullRequestViewJson = (json: string): Effect.Effect<PullRequestView, CacheError> =>
+const decodePullRequestViewJson = (json: string): Effect.Effect<CachedPullRequestView, CacheError> =>
 	Effect.gen(function* () {
 		const value = yield* parseJson("decodePullRequestView", json)
 		const view = yield* decodeCached("decodePullRequestView", CachedPullRequestViewSchema, value)
@@ -328,7 +328,7 @@ const decodeIssueJson = (json: string): Effect.Effect<IssueItem, CacheError> =>
 		return issue
 	})
 
-const decodeIssueViewJson = (json: string): Effect.Effect<IssueView, CacheError> =>
+const decodeIssueViewJson = (json: string): Effect.Effect<CachedIssueView, CacheError> =>
 	Effect.gen(function* () {
 		const value = yield* parseJson("decodeIssueView", json)
 		const view = yield* decodeCached("decodeIssueView", CachedIssueViewSchema, value)

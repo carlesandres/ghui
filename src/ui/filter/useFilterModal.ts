@@ -63,7 +63,7 @@ export const useFilterModal = ({
 
 	const activeFilterValue = (): string => {
 		const view = activeWorkspaceSurface === "pullRequests" ? activeView : activeIssueView
-		if (view._tag === "CustomQueue") return `custom:${view.name}`
+		if (view._tag === "CustomQueue") return `custom:${view.position}`
 		if (view._tag === "Queue" && view.mode === "authored") return "mine"
 		return "all"
 	}

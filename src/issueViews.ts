@@ -9,7 +9,10 @@ import { type IssueListMode, type IssueQuery, issueQueryToListInput, type ItemLi
 export type IssueView =
 	| { readonly _tag: "Repository"; readonly repository: string }
 	| { readonly _tag: "Queue"; readonly mode: Exclude<IssueListMode, "all">; readonly repository: string | null }
-	| { readonly _tag: "CustomQueue"; readonly name: string; readonly query: string; readonly repository: string | null }
+	| { readonly _tag: "CustomQueue"; readonly position: number; readonly name: string; readonly query: string; readonly repository: string | null }
+
+// Mirrors `CachedPullRequestView`.
+export type CachedIssueView = Exclude<IssueView, { readonly _tag: "CustomQueue" }> | Omit<Extract<IssueView, { readonly _tag: "CustomQueue" }>, "position">
 
 export const initialIssueView = (repository: string | null = null): IssueView =>
 	repository ? { _tag: "Repository", repository } : { _tag: "Queue", mode: "authored", repository: null }
@@ -28,11 +31,11 @@ export const issueViewToListInput = (view: IssueView, cursor: string | null, pag
 // Stable cache key shared with the service-seam input. PR keys start with
 // `pullRequest:`; issue keys start with `issue:`. Migration `003` relies on
 // that prefix split when pruning legacy snapshots.
-export const issueViewCacheKey = (view: IssueView): string =>
+export const issueViewCacheKey = (view: CachedIssueView): string =>
 	view._tag === "CustomQueue" ? `issue:custom:${view.query}:${view.repository ?? "_"}` : itemQueryCacheKey("issue", issueViewToQuery(view))
 
 export const issueViewEquals = (left: IssueView, right: IssueView): boolean => {
 	if (left._tag !== right._tag) return false
-	if (left._tag === "CustomQueue" && right._tag === "CustomQueue") return left.query === right.query && left.repository === right.repository
+	if (left._tag === "CustomQueue" && right._tag === "CustomQueue") return left.position === right.position && left.repository === right.repository
 	return issueViewMode(left) === issueViewMode(right) && left.repository === right.repository
 }

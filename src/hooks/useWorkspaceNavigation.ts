@@ -7,7 +7,6 @@ import { type PullRequestView, initialPullRequestView, nextView, viewCacheKey, v
 import { issueViewForPullRequestView } from "../viewSync.js"
 import type { WorkspaceSurface } from "../workspaceSurfaces.js"
 import { type WorkspaceTab, activeWorkspaceTabIndex, nextWorkspaceTabIndex } from "../workspaceTabs.js"
-import type { CustomQueueConfig } from "../themeStore.js"
 import { queueSelectionAtom } from "../ui/pullRequests/atoms.js"
 import { recentRepositoriesAtom, workspaceScopeAtom } from "../workspace/atoms.js"
 import type { IssueView } from "../issueViews.js"
@@ -55,7 +54,7 @@ export interface WorkspaceNavigation {
 	readonly switchWorkspaceSurface: (surface: WorkspaceSurface) => void
 	readonly cycleWorkspaceSurface: (delta: 1 | -1) => void
 	readonly selectWorkspaceTab: (index: number) => void
-	readonly openCustomQueue: (queue: CustomQueueConfig) => void
+	readonly openCustomQueue: (position: number) => void
 	readonly leaveCustomQueue: () => void
 	readonly goUpWorkspaceScope: () => boolean
 }
@@ -184,11 +183,13 @@ export const useWorkspaceNavigation = (input: UseWorkspaceNavigationInput): Work
 			switchWorkspaceSurface(tab.surface)
 			return
 		}
-		openCustomQueue(tab)
+		openCustomQueue(tab.position)
 	}
 
-	const openCustomQueue = ({ name, query }: CustomQueueConfig) => {
-		switchViewTo({ _tag: "CustomQueue", name, query, repository: selectedRepository })
+	const openCustomQueue = (position: number) => {
+		const queue = workspaceTabs.find((tab) => tab._tag === "CustomQueue" && tab.position === position)
+		if (queue?._tag !== "CustomQueue") return
+		switchViewTo({ ...queue, repository: selectedRepository })
 		showSurface("pullRequests")
 	}
 
