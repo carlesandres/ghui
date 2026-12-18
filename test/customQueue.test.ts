@@ -9,26 +9,32 @@ const queryFor = (view: PullRequestView) => searchQualifier(viewToListInput(view
 
 describe("custom queue search query", () => {
 	test("no repository → no repo: qualifier, defaults appended", () => {
-		expect(queryFor(customQueue("is:pr is:open user:octocat", null))).toBe("is:pr is:open user:octocat archived:false sort:updated-desc")
+		expect(queryFor(customQueue("is:pr is:open user:octocat", null))).toBe("(is:pr is:open user:octocat) archived:false sort:updated-desc")
 	})
 
 	test("with a repository → scoped with repo:", () => {
-		expect(queryFor(customQueue("author:app/dependabot", "owner/name"))).toBe("is:pr repo:owner/name author:app/dependabot is:open archived:false sort:updated-desc")
+		expect(queryFor(customQueue("author:app/dependabot", "owner/name"))).toBe("is:pr repo:owner/name (author:app/dependabot) is:open archived:false sort:updated-desc")
+	})
+
+	test("a top-level OR stays inside the added filters", () => {
+		expect(queryFor(customQueue("author:@me OR author:app/dependabot", "owner/name"))).toBe(
+			"is:pr repo:owner/name (author:@me OR author:app/dependabot) is:open archived:false sort:updated-desc",
+		)
 	})
 
 	test("qualifiers the user already set are not added again", () => {
-		expect(queryFor(customQueue("user:me is:merged archived:true sort:created-asc", null))).toBe("is:pr user:me is:merged archived:true sort:created-asc")
-		expect(queryFor(customQueue("user:me -is:open", null))).toBe("is:pr user:me -is:open archived:false sort:updated-desc")
-		expect(queryFor(customQueue("user:me state:closed", null))).toBe("is:pr user:me state:closed archived:false sort:updated-desc")
+		expect(queryFor(customQueue("user:me is:merged archived:true sort:created-asc", null))).toBe("is:pr (user:me is:merged archived:true sort:created-asc)")
+		expect(queryFor(customQueue("user:me -is:open", null))).toBe("is:pr (user:me -is:open) archived:false sort:updated-desc")
+		expect(queryFor(customQueue("user:me state:closed", null))).toBe("is:pr (user:me state:closed) archived:false sort:updated-desc")
 	})
 
 	test("is:private is not mistaken for is:pr", () => {
-		expect(queryFor(customQueue("is:private", null))).toBe("is:pr is:private is:open archived:false sort:updated-desc")
+		expect(queryFor(customQueue("is:private", null))).toBe("is:pr (is:private) is:open archived:false sort:updated-desc")
 	})
 
 	test("issue side prepends is:issue and respects a null repository", () => {
 		expect(searchQualifier({ kind: "issue", mode: "all", repository: null, cursor: null, pageSize: 50, rawQualifier: "user:me" })).toBe(
-			"is:issue user:me is:open archived:false sort:updated-desc",
+			"is:issue (user:me) is:open archived:false sort:updated-desc",
 		)
 	})
 })

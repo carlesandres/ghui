@@ -74,14 +74,16 @@ const hasQualifier = (query: string, pattern: RegExp) => query.split(/\s+/).some
 // Custom-queue query: the user's string, plus only the scoping it lacks.
 // `repo:` is added only when a repository is selected; the built-in defaults
 // (open, non-archived, newest first) are added only when the user hasn't
-// already chosen a value for that qualifier.
+// already chosen a value for that qualifier. The user's string goes in brackets
+// so a top-level `OR` can't split the added filters off; GitHub still applies
+// a `sort:` written inside them.
 const customSearchQualifier = (kind: ItemKind, repository: string | null, rawQualifier: string): string => {
 	const query = rawQualifier.trim()
 	const kindPart = kindQualifier(kind)
 	const parts: string[] = []
 	if (!hasQualifier(query, new RegExp(`^${kindPart}\\b`, "i"))) parts.push(kindPart)
 	if (repository !== null) parts.push(`repo:${repository}`)
-	if (query.length > 0) parts.push(query)
+	if (query.length > 0) parts.push(`(${query})`)
 	if (!hasQualifier(query, /^(is|state):(open|closed|merged|unmerged)\b/i)) parts.push("is:open")
 	if (!hasQualifier(query, /^archived:/i)) parts.push("archived:false")
 	if (!hasQualifier(query, /^sort:/i)) parts.push("sort:updated-desc")
@@ -91,7 +93,7 @@ const customSearchQualifier = (kind: ItemKind, repository: string | null, rawQua
 // Build the GitHub search-query string for a given list input.
 //
 // When `rawQualifier` is set (user-defined custom queues) the caller's string
-// is kept verbatim and only the qualifiers it lacks are added; see
+// is kept verbatim, in brackets, and only the qualifiers it lacks are added; see
 // `customSearchQualifier`. A custom queue may run with or without a repository.
 //
 // For built-in modes the string is fully composed here (open, non-archived,

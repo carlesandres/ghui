@@ -148,13 +148,13 @@ describe("GitHubService list queries", () => {
 	test("custom queues search with ISSUE_ADVANCED, with or without a repository", async () => {
 		const global = await searchCall({ repository: null, rawQualifier: "user:me (author:@me OR author:app/dependabot)" })
 		expect(global.query).toContain("type: ISSUE_ADVANCED")
-		expect(global.search).toBe("searchQuery=is:pr user:me (author:@me OR author:app/dependabot) is:open archived:false sort:updated-desc")
+		expect(global.search).toBe("searchQuery=is:pr (user:me (author:@me OR author:app/dependabot)) is:open archived:false sort:updated-desc")
 
 		// Regression: with a repository, a custom queue used to take the
 		// repository-connection path and silently drop its query.
 		const scoped = await searchCall({ repository: "owner/repo", rawQualifier: "author:app/dependabot" })
 		expect(scoped.query).toContain("type: ISSUE_ADVANCED")
-		expect(scoped.search).toBe("searchQuery=is:pr repo:owner/repo author:app/dependabot is:open archived:false sort:updated-desc")
+		expect(scoped.search).toBe("searchQuery=is:pr repo:owner/repo (author:app/dependabot) is:open archived:false sort:updated-desc")
 	})
 
 	test("built-in search views keep ISSUE search", async () => {
