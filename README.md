@@ -92,9 +92,9 @@ Scrollable panes hide their scrollbar rails by default. Set `showScrollbars`
 to `true` to display them while retaining the same keyboard and mouse scrolling
 behavior.
 
-### Custom filters
+### Custom queues
 
-Define PR and issue filters by GitHub search query:
+Define your own queues by GitHub search query:
 
 ```json
 {
@@ -105,11 +105,13 @@ Define PR and issue filters by GitHub search query:
 }
 ```
 
-Each entry requires a `name` and a `query` (a GitHub search string; `OR` and parentheses work). Each custom queue gets its own tab after the built-in ones (REPOS, PULL REQUESTS, ISSUES), with or without a repository selected, and the header shows its name while it is open. Reach it like any other tab: `tab` / `shift-tab`, a number key when it is among the first three tabs, a mouse click, or the command palette (`ctrl-p`, then "Show custom queue: <name>"). Going back to PULL REQUESTS returns to the pull request view you had before. Inside a repository custom queues also appear in the filter modal (`f`).
+Each entry requires a `name` and a `query` (a GitHub search string; `OR` and parentheses work); entries where either is missing or blank are ignored. Each custom queue gets its own tab after the built-in ones (REPOS, PULL REQUESTS, ISSUES), with or without a repository selected, and the header shows its name while it is open. Reach it like any other tab: `tab` / `shift-tab`, `1`-`9` by position, a mouse click, or the command palette (`ctrl-p`, then "Show custom queue: <name>"). Going back to PULL REQUESTS returns to the pull request view you had before. When the tabs don't all fit, long queue names are shortened and the row scrolls to the open tab; `‹` and `›` mark the sides with more tabs.
 
-ghui runs the query with GitHub's advanced issue search and adds:
+Custom queue tabs list pull requests; their query doesn't carry over to the Issues tab. Inside a repository the filter modal (`f`) also lists your custom queues, on both Pull Requests and Issues; picking one on Issues searches issues instead.
 
-- `is:pr` (Pull Requests tab) or `is:issue` (Issues tab), unless the query already says `is:pr`/`is:issue`;
+ghui puts the query in brackets, runs it with GitHub's advanced issue search and adds:
+
+- `is:pr`, or `is:issue` when picked on Issues, unless the query already says `is:pr`/`is:issue`;
 - `repo:<current-repo>`, only when a repository is selected;
 - `is:open`, `archived:false` and `sort:updated-desc`, each only when the query sets no value for that qualifier (for example `is:merged` or `sort:created-asc`).
 
