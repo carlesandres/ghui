@@ -1087,6 +1087,8 @@ export const useAppShell = ({ systemThemeGeneration }: UseAppShellInput) => {
 		return { isInitialLoading: true as const, terminalTooSmall, terminalWidth, terminalHeight, contentWidth, detailPlaceholderContent, loadingFrame }
 	}
 
+	// One column is left blank at the right edge.
+	const workspaceTabsWidth = Math.max(24, contentWidth - 1)
 	const derivations = computeWorkspaceDerivations({
 		contentWidth,
 		isWideLayout,
@@ -1103,6 +1105,8 @@ export const useAppShell = ({ systemThemeGeneration }: UseAppShellInput) => {
 		commentsViewActive,
 		activeWorkspaceSurface,
 		workspaceTabs,
+		activeWorkspaceTab,
+		workspaceTabsWidth,
 		pullRequestTab: activeWorkspaceTabIndex(workspaceTabs, "pullRequests", activeView),
 		selectedPullRequest,
 		selectedIssue,
@@ -1149,7 +1153,7 @@ export const useAppShell = ({ systemThemeGeneration }: UseAppShellInput) => {
 		},
 		diffFilePanelDividerColumn: diffFilePanelVisible ? diffFilePanelEffectiveWidth : null,
 	})
-	const { showPaneSplit, workspaceTabCounts, filterPlaceholder, workspaceTopDividerJunctions, workspaceBottomDividerJunctions, preFooterDividerJunctions } = derivations
+	const { showPaneSplit, workspaceTabLayout, filterPlaceholder, workspaceTopDividerJunctions, workspaceBottomDividerJunctions, preFooterDividerJunctions } = derivations
 
 	const modalLayouts = computeModalLayouts({
 		contentWidth,
@@ -1206,9 +1210,9 @@ export const useAppShell = ({ systemThemeGeneration }: UseAppShellInput) => {
 		headerFooterWidth,
 		headerRight,
 		showWorkspaceTabs,
-		workspaceTabs,
 		activeWorkspaceTab,
-		workspaceTabCounts,
+		workspaceTabLayout,
+		workspaceTabsWidth,
 		activeWorkspaceSurface,
 		selectWorkspaceTab,
 		workspaceTopDividerJunctions,

@@ -8,8 +8,7 @@ import type { IssueList } from "../ui/IssueList.js"
 import { type PullRequestGroups, type PullRequestListRow, pullRequestListVisualLineCount } from "../ui/PullRequestList.js"
 import type { PullRequestList } from "../ui/PullRequestList.js"
 import type { RepoList, RepositoryListItem } from "../ui/RepoList.js"
-import { type WorkspaceTabCounts, workspaceTabSeparatorColumns } from "../ui/WorkspaceTabs.js"
-import { type WorkspaceTab, workspaceTabKey } from "../workspaceTabs.js"
+import { layoutWorkspaceTabs, type WorkspaceTab, type WorkspaceTabCounts, workspaceTabKey, type WorkspaceTabLayout } from "../workspaceTabs.js"
 import type { WorkspaceSurface } from "../workspaceSurfaces.js"
 
 export interface WorkspaceDerivationsInput {
@@ -28,6 +27,8 @@ export interface WorkspaceDerivationsInput {
 	readonly commentsViewActive: boolean
 	readonly activeWorkspaceSurface: WorkspaceSurface
 	readonly workspaceTabs: readonly WorkspaceTab[]
+	readonly activeWorkspaceTab: number
+	readonly workspaceTabsWidth: number
 	// Index of the tab that shows the pull request list (PULL REQUESTS, or the
 	// open custom queue's tab).
 	readonly pullRequestTab: number
@@ -107,7 +108,7 @@ export interface WorkspaceDerivations {
 	readonly narrowIssueListNeedsScroll: boolean
 	readonly repoListNeedsScroll: boolean
 	readonly narrowRepoListNeedsScroll: boolean
-	readonly workspaceTabCounts: WorkspaceTabCounts
+	readonly workspaceTabLayout: WorkspaceTabLayout
 	readonly filterPlaceholder: string
 	readonly workspaceTabJunctions: readonly number[]
 	readonly workspaceTopDividerJunctions: readonly { readonly at: number; readonly char: string }[]
@@ -133,6 +134,8 @@ export const computeWorkspaceDerivations = (input: WorkspaceDerivationsInput): W
 		commentsViewActive,
 		activeWorkspaceSurface,
 		workspaceTabs,
+		activeWorkspaceTab,
+		workspaceTabsWidth,
 		pullRequestTab,
 		selectedPullRequest,
 		selectedIssue,
@@ -273,7 +276,8 @@ export const computeWorkspaceDerivations = (input: WorkspaceDerivationsInput): W
 		issues: hasMoreIssues ? `${issues.length}+` : issues.length,
 	}
 	const filterPlaceholder = activeWorkspaceSurface === "pullRequests" ? "filter pull requests" : activeWorkspaceSurface === "issues" ? "filter issues" : "filter repositories"
-	const workspaceTabJunctions = workspaceTabSeparatorColumns(workspaceTabCounts, workspaceTabs)
+	const workspaceTabLayout = layoutWorkspaceTabs({ tabs: workspaceTabs, counts: workspaceTabCounts, activeIndex: activeWorkspaceTab, width: workspaceTabsWidth })
+	const workspaceTabJunctions = workspaceTabLayout.separatorColumns
 	// Three horizontal dividers, three junction sets. The diff file panel
 	// (when visible) introduces a vertical rail that starts at the top divider
 	// and stops at the pre-footer divider, so we add `┬` and `┴` at those
@@ -321,7 +325,7 @@ export const computeWorkspaceDerivations = (input: WorkspaceDerivationsInput): W
 		narrowIssueListNeedsScroll,
 		repoListNeedsScroll,
 		narrowRepoListNeedsScroll,
-		workspaceTabCounts,
+		workspaceTabLayout,
 		filterPlaceholder,
 		workspaceTabJunctions,
 		workspaceTopDividerJunctions,

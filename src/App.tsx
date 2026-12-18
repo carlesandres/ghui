@@ -58,13 +58,7 @@ export const App = ({ systemThemeGeneration = 0 }: AppProps) => {
 			{shell.showWorkspaceTabs ? (
 				<>
 					<box paddingRight={1} backgroundColor={colors.background}>
-						<WorkspaceTabs
-							activeIndex={shell.activeWorkspaceTab}
-							width={Math.max(24, shell.contentWidth - 1)}
-							tabs={shell.workspaceTabs}
-							counts={shell.workspaceTabCounts}
-							onSelect={shell.selectWorkspaceTab}
-						/>
+						<WorkspaceTabs activeIndex={shell.activeWorkspaceTab} width={shell.workspaceTabsWidth} layout={shell.workspaceTabLayout} onSelect={shell.selectWorkspaceTab} />
 					</box>
 					<Divider width={shell.contentWidth} junctions={shell.workspaceBottomDividerJunctions} />
 				</>

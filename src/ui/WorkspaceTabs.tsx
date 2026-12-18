@@ -1,97 +1,73 @@
 import { TextAttributes } from "@opentui/core"
-import { useState } from "react"
+import { Fragment, useState } from "react"
 import { colors, mixHex, rowHoverBackground } from "./colors.js"
 import { fitCell, TextLine } from "./primitives.js"
-import { type WorkspaceTab, workspaceTabKey, workspaceTabLabel } from "../workspaceTabs.js"
+import { type WorkspaceTabLayout, workspaceTabMarkerWidth } from "../workspaceTabs.js"
 
-// Keyed by `workspaceTabKey`: the surface name for built-in tabs.
-export type WorkspaceTabCounts = Readonly<Record<string, number | string>>
+const Separator = () => (
+	<box width={1} height={1}>
+		<text wrapMode="none" truncate fg={colors.separator}>
+			│
+		</text>
+	</box>
+)
 
-const tabText = (label: string, count: number | string | undefined) => (count === undefined ? ` ${label} ` : ` ${label} ${count} `)
+// Stands in for the tabs out of view on one side; clicking it opens the nearest.
+const HiddenTabsMarker = ({ text, onSelect }: { text: string; onSelect: () => void }) => (
+	<box width={workspaceTabMarkerWidth} height={1} onMouseDown={onSelect}>
+		<text wrapMode="none" truncate fg={colors.muted}>
+			{` ${text} `}
+		</text>
+	</box>
+)
 
-export const workspaceTabSeparatorColumns = (counts: WorkspaceTabCounts, tabs: readonly WorkspaceTab[]) => {
-	const columns: number[] = []
-	let column = 0
-	for (const [index, tab] of tabs.entries()) {
-		column += tabText(workspaceTabLabel(tab), counts[workspaceTabKey(tab, index)]).length
-		columns.push(column)
-		column += 1
-	}
-	return columns
-}
-
-export const WorkspaceTabs = ({
-	activeIndex,
-	width,
-	tabs,
-	counts = {},
-	onSelect,
-}: {
-	activeIndex: number
-	width: number
-	tabs: readonly WorkspaceTab[]
-	counts?: WorkspaceTabCounts
-	onSelect: (index: number) => void
-}) => {
+export const WorkspaceTabs = ({ activeIndex, width, layout, onSelect }: { activeIndex: number; width: number; layout: WorkspaceTabLayout; onSelect: (index: number) => void }) => {
 	const [hoveredKey, setHoveredKey] = useState<string | null>(null)
 	const activeCountColor = mixHex(colors.separator, colors.accent, 0.45)
-	const rendered = tabs.map((tab, index) => {
-		const key = workspaceTabKey(tab, index)
-		const active = index === activeIndex
-		const label = workspaceTabLabel(tab)
-		const count = counts[key]
-		const text = tabText(label, count)
-		return { key, index, active, label, count, text }
-	})
-	const textWidth = rendered.reduce((sum, tab) => sum + tab.text.length, 0) + rendered.length
-	const filler = Math.max(0, width - textWidth)
+	const { cells, hiddenBefore, hiddenAfter, separatorColumns } = layout
+	const filler = Math.max(0, width - (separatorColumns.at(-1) ?? -1) - 1 - (hiddenAfter ? workspaceTabMarkerWidth : 0))
 
 	return (
 		<box width={width} height={1} flexDirection="row">
-			{rendered.flatMap((tab, index) => [
-				...(index > 0
-					? [
-							<box key={`separator-${tab.key}`} width={1} height={1}>
-								<text wrapMode="none" truncate fg={colors.separator}>
-									│
-								</text>
-							</box>,
-						]
-					: []),
-				<box
-					key={tab.key}
-					width={tab.text.length}
-					height={1}
-					onMouseDown={() => onSelect(tab.index)}
-					onMouseOver={() => setHoveredKey(tab.key)}
-					onMouseOut={() => setHoveredKey((current) => (current === tab.key ? null : current))}
-				>
-					<text wrapMode="none" truncate>
-						<span> </span>
-						<span
-							fg={tab.active ? colors.accent : colors.muted}
-							attributes={tab.active ? TextAttributes.BOLD : 0}
-							{...(hoveredKey === tab.key ? { bg: rowHoverBackground() } : {})}
+			{hiddenBefore ? (
+				<>
+					<HiddenTabsMarker text="‹" onSelect={() => onSelect(cells[0]!.index - 1)} />
+					<Separator />
+				</>
+			) : null}
+			{cells.map((tab) => {
+				const active = tab.index === activeIndex
+				const hover = hoveredKey === tab.key ? { bg: rowHoverBackground() } : {}
+				return (
+					<Fragment key={tab.key}>
+						<box
+							width={tab.width}
+							height={1}
+							onMouseDown={() => onSelect(tab.index)}
+							onMouseOver={() => setHoveredKey(tab.key)}
+							onMouseOut={() => setHoveredKey((current) => (current === tab.key ? null : current))}
 						>
-							{tab.label}
-						</span>
-						{tab.count === undefined ? null : (
-							<>
-								<span {...(hoveredKey === tab.key ? { bg: rowHoverBackground() } : {})}> </span>
-								<span fg={tab.active ? activeCountColor : colors.separator} {...(hoveredKey === tab.key ? { bg: rowHoverBackground() } : {})}>
-									{tab.count}
+							<text wrapMode="none" truncate>
+								<span> </span>
+								<span fg={active ? colors.accent : colors.muted} attributes={active ? TextAttributes.BOLD : 0} {...hover}>
+									{tab.label}
 								</span>
-							</>
-						)}
-						<span> </span>
-					</text>
-				</box>,
-			])}
-			<box width={1} height={1}>
-				<text wrapMode="none" truncate fg={colors.separator}>
-					│
-				</text>
-			</box>
+								{tab.count === undefined ? null : (
+									<>
+										<span {...hover}> </span>
+										<span fg={active ? activeCountColor : colors.separator} {...hover}>
+											{tab.count}
+										</span>
+									</>
+								)}
+								<span> </span>
+							</text>
+						</box>
+						<Separator />
+					</Fragment>
+				)
+			})}
+			{hiddenAfter ? <HiddenTabsMarker text="›" onSelect={() => onSelect(cells.at(-1)!.index + 1)} /> : null}
 			{filler > 0 ? <TextLine width={filler}>{fitCell("", filler)}</TextLine> : null}
 		</box>
 	)
