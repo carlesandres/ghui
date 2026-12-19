@@ -22,6 +22,20 @@ const canOpenPty = (() => {
 	}
 })()
 
+// Finds the package without loading it.
+const hasTuiStory = (() => {
+	try {
+		Bun.resolveSync("tuistory", import.meta.dir)
+		return true
+	} catch {
+		return false
+	}
+})()
+
+// CI never skips: there, a missing PTY or package must fail the test.
+const skipReason = process.env.CI ? null : !canOpenPty ? "this machine cannot open a PTY" : !hasTuiStory ? "tuistory is not installed (run bun install)" : null
+if (skipReason) console.warn(`Skipping the real terminal test: ${skipReason}.`)
+
 const waitUntil = async (condition: () => boolean | Promise<boolean>, timeoutMs: number) => {
 	const deadline = Date.now() + timeoutMs
 	while (!(await condition())) {
@@ -55,10 +69,10 @@ const stopAppIfRunning = async (directory: string) => {
 /** Every switch of a terminal mode in order: "h" turns it on, "l" turns it off. */
 const modeSwitches = (raw: string, mode: number) => Array.from(raw.matchAll(new RegExp(`\\x1b\\[\\?${mode}([hl])`, "g")), (match) => match[1])
 
-test.skipIf(!canOpenPty && !process.env.CI)(
+test.skipIf(skipReason !== null)(
 	"starts in a real terminal, lists pull requests and restores the terminal on quit",
 	async () => {
-		// Loaded here so the other tests work where TuiStory is not installed.
+		// Loaded here so this file still loads, and can skip, where TuiStory is not installed.
 		const { launchTerminal } = await import("tuistory")
 		const directory = await mkdtemp(join(tmpdir(), "ghui-pty-smoke-"))
 		let session: Awaited<ReturnType<typeof launchTerminal>> | undefined
