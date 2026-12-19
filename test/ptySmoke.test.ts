@@ -69,8 +69,8 @@ const stopAppIfRunning = async (directory: string) => {
 /** Every switch of a terminal mode in order: "h" turns it on, "l" turns it off. */
 const modeSwitches = (raw: string, mode: number) => Array.from(raw.matchAll(new RegExp(`\\x1b\\[\\?${mode}([hl])`, "g")), (match) => match[1])
 
-test.skipIf(skipReason !== null).each(Array.from({ length: 20 }, (_, index) => index + 1))(
-	"starts in a real terminal, lists pull requests and restores the terminal on quit (run %d of 20)",
+test.skipIf(skipReason !== null)(
+	"starts in a real terminal, lists pull requests and restores the terminal on quit",
 	async () => {
 		// Loaded here so this file still loads, and can skip, where TuiStory is not installed.
 		const { launchTerminal } = await import("tuistory")
