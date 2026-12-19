@@ -91,6 +91,11 @@ test.skipIf(skipReason !== null)(
 					GHUI_MOCK_REPO_COUNT: "1",
 					GHUI_MOCK_FIXTURE_PATH: join(directory, "no-fixture.json"),
 					GHUI_MOCK_WORKSPACE_PREFERENCES_PATH: "off",
+					// Off even if the developer's shell sets them: the app would empty their debug log or send traces.
+					GHUI_DEBUG_LOG: "",
+					GHUI_DEBUG_THEME_RELOAD_LOG: "",
+					GHUI_OTLP_ENDPOINT: "",
+					GHUI_MOTEL_PORT: "",
 				},
 			})
 			session = running
